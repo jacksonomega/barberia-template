@@ -186,6 +186,7 @@
   flex-direction: column;
   overflow: hidden;
   background-color: var(--bg-base);
+  min-width: 0;
 }
 
 /* ─── HEADER ─── */
@@ -200,12 +201,23 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   flex-shrink: 0;
   gap: 12px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .chat-header-info {
   display: flex;
   align-items: center;
   gap: 14px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.chat-header-text {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
 }
 
 .bot-avatar {
@@ -227,6 +239,10 @@
   letter-spacing: -0.015em;
   color: #FFFFFF;
   margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .chat-bot-status {
@@ -235,12 +251,22 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.2;
+}
+
+.status-label,
+.status-extra {
+  white-space: nowrap;
 }
 
 .chat-header-actions {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .header-booking-btn {
@@ -258,6 +284,15 @@
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.booking-text-full {
+  display: inline;
+}
+
+.booking-text-short {
+  display: none;
 }
 
 .header-booking-btn:hover {
@@ -679,8 +714,64 @@
   .sidebar {
     display: none;
   }
+  .chat-header {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .chat-header-info {
+    gap: 10px;
+  }
+  .bot-avatar {
+    width: 36px;
+    height: 36px;
+  }
+  .bot-avatar svg {
+    width: 18px;
+    height: 18px;
+  }
+  .chat-bot-name {
+    font-size: 0.92rem;
+    margin-bottom: 1px;
+  }
+  .chat-bot-status {
+    font-size: 0.74rem;
+    gap: 5px;
+  }
+  .status-extra {
+    display: none;
+  }
+  .chat-header-actions {
+    gap: 8px;
+  }
+  .header-booking-btn {
+    padding: 6px 12px;
+    font-size: 0.78rem;
+    gap: 5px;
+  }
+  .booking-text-full {
+    display: none;
+  }
+  .booking-text-short {
+    display: inline;
+  }
   .chat-back-mobile {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #D4D4D8;
+    padding: 6px 10px;
+    border-radius: 50px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.05);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  .chat-back-mobile:hover {
+    background-color: var(--red);
+    color: #FFFFFF;
+    border-color: var(--red);
   }
   .message-row {
     max-width: 95%;
@@ -695,7 +786,33 @@
   .messages-area {
     padding: 20px 16px;
   }
+}
+
+@media (max-width: 380px) {
   .chat-header {
-    padding: 14px 16px;
+    padding: 10px 10px;
+    gap: 6px;
+  }
+  .chat-header-info {
+    gap: 8px;
+  }
+  .bot-avatar {
+    width: 32px;
+    height: 32px;
+  }
+  .bot-avatar svg {
+    width: 16px;
+    height: 16px;
+  }
+  .chat-bot-name {
+    font-size: 0.84rem;
+  }
+  .header-booking-btn {
+    padding: 5px 8px;
+    font-size: 0.72rem;
+  }
+  .chat-back-mobile {
+    padding: 5px 8px;
+    font-size: 0.72rem;
   }
 }
