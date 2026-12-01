@@ -12,7 +12,7 @@ import { NavLink } from '../../models';
       <div class="kd-header__inner">
         <!-- Wordmark monumental estilo Kings Domain -->
         <a class="kd-header__logo" (click)="onLogoClick()" aria-label="Inicio">
-          <img class="kd-header__logo-img" src="/logo-barberia-shop.svg" [alt]="brandName + ' ' + brandAccent" />
+          <img class="kd-header__logo-img" [src]="logoUrl || '/logo-barberia-shop.svg'" [alt]="brandName + ' ' + brandAccent" />
         </a>
 
         <!-- Acciones derechas + Menú desplegable en cajas con borde 1px solid #fff (Kings Domain) -->
@@ -429,6 +429,7 @@ import { NavLink } from '../../models';
 export class NavbarComponent implements OnInit, OnDestroy {
   @Input() brandName = 'Quarter';
   @Input() brandAccent = 'Barber';
+  @Input() logoUrl?: string | null;
   @Input() links: NavLink[] = [];
   @Input() ctaText = 'Reservar Cita';
   @Input() ctaRoute = '/chat';

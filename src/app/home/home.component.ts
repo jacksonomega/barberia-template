@@ -46,6 +46,7 @@ export class HomeComponent {
   private readonly sanitizer = inject(DomSanitizer);
 
   readonly b = this.businessService.business;
+  readonly wc = this.businessService.webConfig;
 
   readonly safeMapUrl = computed(() =>
     this.sanitizer.bypassSecurityTrustResourceUrl(this.b().googleMapsIframeUrl)
@@ -56,22 +57,28 @@ export class HomeComponent {
   /** Índice del servicio desplegado en el acordeón estilo Kings Domain (el primero abierto por defecto) */
   openServiceIndex = signal<number | null>(0);
 
-  navLinks: NavLink[] = [
-    { label: 'Tradición', sectionId: 'nosotros' },
-    { label: 'Estudio', sectionId: 'estudio' },
-    { label: 'Servicios', sectionId: 'servicios' },
-    { label: 'Higiene', sectionId: 'higiene' },
-    { label: 'Equipo', sectionId: 'equipo' },
-    { label: 'Contacto', sectionId: 'contacto' },
-    { label: 'Reservar Cita', route: '/chat', isCta: true },
-  ];
+  readonly navLinks = computed<NavLink[]>(() => {
+    const cfg = this.wc();
+    const links: NavLink[] = [
+      { label: 'Tradición', sectionId: 'nosotros' },
+      { label: 'Estudio', sectionId: 'estudio' },
+    ];
+    if (cfg.show_services) links.push({ label: 'Servicios', sectionId: 'servicios' });
+    links.push({ label: 'Higiene', sectionId: 'higiene' });
+    if (cfg.show_team) links.push({ label: 'Equipo', sectionId: 'equipo' });
+    links.push(
+      { label: 'Contacto', sectionId: 'contacto' },
+      { label: 'Reservar Cita', route: '/chat', isCta: true },
+    );
+    return links;
+  });
 
   /** Elementos del Marquee superior derivados directamente de la API */
   readonly topMarqueeItems = computed(() => {
     const biz = this.b();
     const serviceList = biz.services.map((s) => `${s.name} ${s.price}€`);
     const base = [
-      'Pelayos de la Presa',
+      biz.fullName,
       'Varones de Cualquier Edad',
       ...serviceList,
       `WhatsApp ${biz.whatsappNumber}`,

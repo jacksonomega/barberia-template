@@ -4,7 +4,8 @@
 <app-navbar
   [brandName]="b().brandName"
   [brandAccent]="b().brandAccent"
-  [links]="navLinks"
+  [logoUrl]="wc().logo_url"
+  [links]="navLinks()"
 ></app-navbar>
 
 <!-- ══════════════════════════════════════════
@@ -14,14 +15,14 @@
   <div class="kd-container">
     <div class="kd-hero__top" appScrollReveal revealAnimation="slide-up">
       <h1 class="kd-display-title">
-        Un Corte Superior.
+        {{ wc().hero_title || 'Un Corte Superior.' }}
       </h1>
     </div>
 
     <!-- Grayscale High-Contrast Visual Banner -->
     <div class="kd-hero__banner" appScrollReveal revealAnimation="fade-in" [revealDelay]="120">
       <img
-        src="/imagenes-barberia/portada.jpg"
+        [src]="wc().hero_image_url || '/imagenes-barberia/portada.jpg'"
         [alt]="b().fullName + ' - ' + b().tagline"
         class="kd-hero__media"
       />
@@ -59,7 +60,7 @@
 <!-- ══════════════════════════════════════════
      SECTION 3: EDITORIAL IMAGE TRIO #1 (Clip-Path Curtain Reveal)
 ══════════════════════════════════════════ -->
-<section class="kd-gallery-trio">
+<section class="kd-gallery-trio" *ngIf="wc().show_gallery">
   <div class="kd-container">
     <div class="kd-gallery-trio__grid">
       <figure class="kd-gallery-trio__item kd-gallery-trio__item--left" appScrollReveal revealAnimation="clip-down" [revealDelay]="0">
@@ -119,7 +120,7 @@
 <!-- ══════════════════════════════════════════
      SECTION 5: EDITORIAL IMAGE TRIO #2 + "Discreet Luxury."
 ══════════════════════════════════════════ -->
-<section class="kd-gallery-trio kd-gallery-trio--alt">
+<section class="kd-gallery-trio kd-gallery-trio--alt" *ngIf="wc().show_gallery">
   <div class="kd-container">
     <div class="kd-gallery-trio__grid">
       <figure class="kd-gallery-trio__item kd-gallery-trio__item--left" appScrollReveal revealAnimation="clip-down" [revealDelay]="0">
@@ -262,7 +263,7 @@
 <!-- ══════════════════════════════════════════
      SECTION 7: EDITORIAL DUO + "Services." (Full-Width Accordion)
 ══════════════════════════════════════════ -->
-<section class="kd-gallery-duo">
+<section class="kd-gallery-duo" *ngIf="wc().show_gallery">
   <div class="kd-container">
     <div class="kd-gallery-duo__grid">
       <figure class="kd-gallery-duo__item kd-gallery-duo__item--small" appScrollReveal revealAnimation="clip-down" [revealDelay]="0">
@@ -275,7 +276,7 @@
   </div>
 </section>
 
-<section class="kd-section" id="servicios">
+<section class="kd-section" id="servicios" *ngIf="wc().show_services">
   <div class="kd-container" id="precios">
     <h2 class="kd-display-title" appScrollReveal revealAnimation="slide-up">
       Servicios &amp; Tarifas.
@@ -399,7 +400,7 @@
 <!-- ══════════════════════════════════════════
      SECTION 9: "Nuestro Equipo." (The Barbers & Join Our Team)
 ══════════════════════════════════════════ -->
-<section class="kd-section" id="equipo">
+<section class="kd-section" id="equipo" *ngIf="wc().show_team">
   <div class="kd-container">
     <div class="kd-team-intro">
       <h2 class="kd-display-title" appScrollReveal revealAnimation="slide-up">
@@ -429,7 +430,7 @@
 <!-- ══════════════════════════════════════════
      SECTION 10: "Reseñas." (Testimonials)
 ══════════════════════════════════════════ -->
-<section class="kd-section" id="testimonios">
+<section class="kd-section" id="testimonios" *ngIf="wc().show_testimonials">
   <div class="kd-container">
     <span class="kd-section-kicker">TESTIMONIOS</span>
     <h2 class="kd-display-title" appScrollReveal revealAnimation="slide-up">

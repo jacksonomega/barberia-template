@@ -3,8 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BarberServicesService } from '../../../services/barber-services.service';
 import { EmployeeService } from '../../../services/employee.service';
-import { AppointmentBooking } from '../../models/appointment.model';
-import { BookingSummaryComponent } from '../booking-summary/booking-summary.component';
+import { CompanyService } from '../../../services/company.service';
+import { AppointmentBooking, BookingPerson } from '../../models/appointment.model';
+import { BookingSummaryComponent, PersonSummaryItem } from '../booking-summary/booking-summary.component';
 
 @Component({
   selector: 'app-booking-form',
@@ -16,19 +17,24 @@ import { BookingSummaryComponent } from '../booking-summary/booking-summary.comp
 export class BookingFormComponent {
   readonly servicesService = inject(BarberServicesService);
   readonly employeeService = inject(EmployeeService);
+  readonly companyService = inject(CompanyService);
 
   @Output() submitBooking = new EventEmitter<AppointmentBooking>();
   @Output() cancel = new EventEmitter<void>();
 
-  // Signals for form controls
+  // Señales de formulario principal
   name = signal('');
   phone = signal('');
   peopleCount = signal(1);
-  selectedServiceIds = signal<number[]>([]);
-  selectedBarberId = signal<string>('any');
   date = signal('');
   time = signal('');
   notes = signal('');
+
+  // Array de personas para configuración individual
+  persons = signal<BookingPerson[]>([
+    { guestName: '', serviceIds: [], barberId: null }
+  ]);
+  activePersonIndex = signal<number>(0);
 
   // Available time slots matching schedule (M-V 09:30-14:00 y 16:30-20:30, S 09:00-14:00)
   readonly timeSlots: string[] = [
@@ -46,14 +52,121 @@ export class BookingFormComponent {
   readonly isServicesLoading = this.servicesService.loading;
   readonly isEmployeesLoading = this.employeeService.loading;
 
-  readonly selectedServices = computed(() => {
-    const ids = this.selectedServiceIds();
-    return this.services().filter(s => ids.includes(s.id));
+  readonly businessHoursHint = computed(() => {
+    const raw = (this.companyService.company()?.business_hours || '').trim();
+    return raw ? raw.replace(/\n+/g, ' · ') : 'Consulta la disponibilidad real en el horario del barbero.';
   });
 
-  readonly totalServicesPrice = computed(() =>
-    this.selectedServices().reduce((sum, s) => sum + (s.price || 0), 0)
+  // Horas disponibles calculadas desde los horarios reales del barbero (respetando descansos y hora actual)
+  readonly availableTimeSlots = computed<string[]>(() => {
+    const selectedDate = this.date();
+    const barber = this.selectedBarber();
+    const targetBarbers = barber
+      ? [barber]
+      : this.employees().filter(e => e.active !== false);
+
+    const anyHasSchedules = targetBarbers.some(b => Array.isArray(b.schedules) && b.schedules.length > 0);
+
+    let candidateSlots: string[] = [];
+    if (anyHasSchedules && selectedDate) {
+      const parsed = this.parseIsoDate(selectedDate);
+      if (parsed) {
+        const jsDay = parsed.getDay(); // 0=Sun..6=Sat
+        const isoWeekday = jsDay === 0 ? 7 : jsDay; // 1=Mon..7=Sun
+        const slotSet = new Set<string>();
+
+        for (const b of targetBarbers) {
+          const sched = (b.schedules || []).find(s => Number(s.weekday) === isoWeekday);
+          if (!sched || !sched.start_time || !sched.end_time) continue;
+
+          const startMin = this.toMinutes(sched.start_time);
+          const endMin = this.toMinutes(sched.end_time);
+          const breakStart = sched.break_start ? this.toMinutes(sched.break_start) : null;
+          const breakEnd = sched.break_end ? this.toMinutes(sched.break_end) : null;
+
+          for (let m = startMin; m + 30 <= endMin; m += 30) {
+            if (breakStart !== null && breakEnd !== null && m >= breakStart && m < breakEnd) {
+              continue;
+            }
+            slotSet.add(this.fromMinutes(m));
+          }
+        }
+        candidateSlots = Array.from(slotSet).sort();
+      } else {
+        candidateSlots = [...this.timeSlots];
+      }
+    } else {
+      candidateSlots = [...this.timeSlots];
+    }
+
+    // Ocultar horas ya pasadas si la fecha seleccionada es hoy
+    if (selectedDate === this.minDate) {
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      candidateSlots = candidateSlots.filter(slot => this.toMinutes(slot) > nowMinutes);
+    }
+
+    return candidateSlots;
+  });
+
+  // Persona activa actual
+  readonly activePerson = computed<BookingPerson>(() => {
+    const list = this.persons();
+    const idx = this.activePersonIndex();
+    return list[idx] || list[0] || { guestName: '', serviceIds: [], barberId: null };
+  });
+
+  // Objeto con interfaz de señal para retrocompatibilidad directa
+  readonly selectedServiceIds = Object.assign(
+    computed(() => this.activePerson()?.serviceIds || []),
+    {
+      set: (ids: number[]) => {
+        const idx = this.activePersonIndex();
+        this.persons.update(list =>
+          list.map((p, i) => (i === idx ? { ...p, serviceIds: ids } : p))
+        );
+      },
+      update: (fn: (ids: number[]) => number[]) => {
+        const idx = this.activePersonIndex();
+        this.persons.update(list =>
+          list.map((p, i) => (i === idx ? { ...p, serviceIds: fn(p.serviceIds) } : p))
+        );
+      }
+    }
   );
+
+  // Objeto con interfaz de señal para barberId
+  readonly selectedBarberId = Object.assign(
+    computed(() => this.activePerson()?.barberId || 'any'),
+    {
+      set: (id: string | null) => {
+        this.selectBarber(id);
+      }
+    }
+  );
+
+  readonly selectedBarber = computed(() => {
+    const id = this.activePerson()?.barberId;
+    if (!id || id === 'any') return null;
+    return this.employees().find(e => e.id === id) || null;
+  });
+
+  // Servicios disponibles filtrados por el barbero elegido (o todos si "Cualquier barbero")
+  readonly availableServices = computed(() => {
+    const all = this.services();
+    const barber = this.selectedBarber();
+    if (!barber || !Array.isArray(barber.services)) {
+      return all;
+    }
+    const offeredIds = new Set(barber.services.map(s => Number(s.id)));
+    return all.filter(s => offeredIds.has(Number(s.id)));
+  });
+
+  // Servicios de la persona activa
+  readonly selectedServices = computed(() => {
+    const ids = this.activePerson()?.serviceIds || [];
+    return this.services().filter(s => ids.includes(s.id));
+  });
 
   readonly selectedServiceNames = computed(() =>
     this.selectedServices().map(s => s.name).join(', ')
@@ -63,43 +176,89 @@ export class BookingFormComponent {
     this.selectedServices()[0] || null
   );
 
-  readonly selectedBarber = computed(() => {
-    const id = this.selectedBarberId();
-    if (!id || id === 'any') return null;
-    return this.employees().find(e => e.id === id) || null;
-  });
-
   readonly barberDisplayName = computed(() => {
     const barber = this.selectedBarber();
     return barber ? this.employeeService.getFullName(barber) : 'Cualquier barbero disponible';
   });
 
+  // Precio total sumando servicios de TODAS las personas
+  readonly totalServicesPrice = computed(() => {
+    const allServices = this.services();
+    return this.persons().reduce((sum, person) => {
+      const personSum = person.serviceIds.reduce((pSum, sId) => {
+        const found = allServices.find(s => s.id === sId);
+        return pSum + (found?.price || 0);
+      }, 0);
+      return sum + personSum;
+    }, 0);
+  });
+
+  // Resumen detallado por persona para el resumen inferior
+  readonly personsSummary = computed<PersonSummaryItem[]>(() => {
+    const allServices = this.services();
+    const allEmployees = this.employees();
+    return this.persons().map((p, idx) => {
+      const pServices = allServices.filter(s => p.serviceIds.includes(s.id));
+      const barber = p.barberId && p.barberId !== 'any'
+        ? allEmployees.find(e => e.id === p.barberId)
+        : null;
+      return {
+        label: this.getPersonTabLabel(p, idx),
+        services: pServices,
+        barberName: barber ? this.employeeService.getFullName(barber) : 'Cualquier barbero disponible',
+      };
+    });
+  });
+
+  // Identificación de personas que aún no tienen servicio seleccionado
+  readonly firstPersonMissingServiceIndex = computed(() => {
+    return this.persons().findIndex(p => p.serviceIds.length === 0);
+  });
+
+  readonly missingServiceMessage = computed(() => {
+    const idx = this.firstPersonMissingServiceIndex();
+    if (idx === -1) return '';
+    const p = this.persons()[idx];
+    const label = this.getPersonTabLabel(p, idx);
+    return `Falta elegir servicio para ${label}`;
+  });
+
   readonly isFormValid = computed(() => {
-    return (
+    const hasBasicInfo =
       this.name().trim().length >= 2 &&
       this.phone().trim().length >= 6 &&
-      this.selectedServiceIds().length > 0 &&
       this.date().trim().length > 0 &&
-      this.time().trim().length > 0
-    );
+      this.time().trim().length > 0;
+
+    if (!hasBasicInfo) return false;
+
+    // Todas las personas deben tener al menos 1 servicio
+    return this.persons().every(p => p.serviceIds.length > 0);
   });
 
   constructor() {
     // Inicializar con el primer servicio si ya están disponibles
     const currentServices = this.services();
-    if (currentServices.length > 0 && this.selectedServiceIds().length === 0) {
-      this.selectedServiceIds.set([currentServices[0].id]);
+    if (currentServices.length > 0 && this.persons()[0]?.serviceIds.length === 0) {
+      this.persons.set([{ guestName: '', serviceIds: [currentServices[0].id], barberId: null }]);
     }
 
     // Efecto reactivo seguro para cuando los servicios se carguen de manera asíncrona
     effect(() => {
       const list = this.services();
-      if (list.length > 0 && untracked(this.selectedServiceIds).length === 0) {
-        this.selectedServiceIds.set([list[0].id]);
+      if (list.length > 0 && untracked(this.persons)[0]?.serviceIds.length === 0) {
+        this.persons.update(current => {
+          if (current.length > 0 && current[0].serviceIds.length === 0) {
+            const updated = [...current];
+            updated[0] = { ...updated[0], serviceIds: [list[0].id] };
+            return updated;
+          }
+          return current;
+        });
       }
     });
 
-    // Default date to tomorrow if after 18:00, or today
+    // Default date to tomorrow if after 19:00, or today
     const now = new Date();
     if (now.getHours() >= 19) {
       now.setDate(now.getDate() + 1);
@@ -107,62 +266,151 @@ export class BookingFormComponent {
     this.date.set(now.toISOString().split('T')[0]);
   }
 
-  toggleService(id: number) {
-    this.selectedServiceIds.update(ids => {
-      if (ids.includes(id)) {
-        return ids.filter(i => i !== id);
-      } else {
-        return [...ids, id];
+  incrementPeople() {
+    if (this.peopleCount() < 4) {
+      const newCount = this.peopleCount() + 1;
+      this.peopleCount.set(newCount);
+      this.persons.update(list => [
+        ...list,
+        { guestName: '', serviceIds: [], barberId: null }
+      ]);
+      // Activar automáticamente la nueva pestaña para configurarla
+      this.activePersonIndex.set(newCount - 1);
+    }
+  }
+
+  decrementPeople() {
+    if (this.peopleCount() > 1) {
+      const newCount = this.peopleCount() - 1;
+      this.peopleCount.set(newCount);
+      this.persons.update(list => list.slice(0, newCount));
+      if (this.activePersonIndex() >= newCount) {
+        this.activePersonIndex.set(newCount - 1);
       }
-    });
+    }
+  }
+
+  setActivePerson(index: number) {
+    if (index >= 0 && index < this.persons().length) {
+      this.activePersonIndex.set(index);
+    }
+  }
+
+  updateGuestName(guestName: string) {
+    const idx = this.activePersonIndex();
+    this.persons.update(list =>
+      list.map((p, i) => (i === idx ? { ...p, guestName } : p))
+    );
+  }
+
+  getPersonTabLabel(person: BookingPerson, index: number): string {
+    const trimmed = person.guestName?.trim();
+    if (trimmed) return trimmed;
+    return `Persona ${index + 1}`;
+  }
+
+  toggleService(id: number) {
+    const idx = this.activePersonIndex();
+    this.persons.update(list =>
+      list.map((p, i) => {
+        if (i !== idx) return p;
+        const exists = p.serviceIds.includes(id);
+        const ids = exists
+          ? p.serviceIds.filter(sId => sId !== id)
+          : [...p.serviceIds, id];
+        return { ...p, serviceIds: ids };
+      })
+    );
   }
 
   isServiceSelected(id: number): boolean {
-    return this.selectedServiceIds().includes(id);
+    return this.activePerson()?.serviceIds.includes(id) ?? false;
   }
 
-  // Retained for backward compatibility
   selectService(id: number) {
     this.toggleService(id);
+  }
+
+  selectBarber(id: string | null) {
+    const idx = this.activePersonIndex();
+    const normalizedId = id === 'any' ? null : id;
+    const barber = normalizedId
+      ? this.employees().find(e => e.id === normalizedId) || null
+      : null;
+    const offeredIds = barber && Array.isArray(barber.services)
+      ? new Set(barber.services.map(s => Number(s.id)))
+      : null;
+
+    this.persons.update(list =>
+      list.map((p, i) => {
+        if (i !== idx) return p;
+        const filteredServiceIds = offeredIds
+          ? p.serviceIds.filter(sId => offeredIds.has(Number(sId)))
+          : p.serviceIds;
+        return { ...p, barberId: normalizedId, serviceIds: filteredServiceIds };
+      })
+    );
   }
 
   selectTime(slot: string) {
     this.time.set(slot);
   }
 
-  incrementPeople() {
-    if (this.peopleCount() < 6) {
-      this.peopleCount.update(c => c + 1);
-    }
+  private parseIsoDate(iso: string): Date | null {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+    if (!match) return null;
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
   }
 
-  decrementPeople() {
-    if (this.peopleCount() > 1) {
-      this.peopleCount.update(c => c - 1);
-    }
+  private toMinutes(hhmm: string): number {
+    const [h, m] = String(hhmm).split(':').map(Number);
+    return (h || 0) * 60 + (m || 0);
+  }
+
+  private fromMinutes(total: number): string {
+    const h = Math.floor(total / 60);
+    const m = total % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
 
   onSubmit() {
     if (!this.isFormValid()) return;
 
-    const services = this.selectedServices();
-    const b = this.selectedBarber();
+    const allServices = this.services();
+    const allEmployees = this.employeeService.employees();
     const totalPrice = this.totalServicesPrice();
-    const serviceNames = this.selectedServiceNames();
+
+    const personsData: BookingPerson[] = this.persons().map((p) => {
+      const pServices = allServices.filter(s => p.serviceIds.includes(s.id));
+      const barber = p.barberId && p.barberId !== 'any'
+        ? allEmployees.find(e => e.id === p.barberId)
+        : null;
+      return {
+        guestName: p.guestName?.trim() || '',
+        serviceIds: p.serviceIds,
+        barberId: p.barberId,
+        services: pServices.map(s => ({ id: s.id, name: s.name, price: s.price })),
+        barberName: barber ? this.employeeService.getFullName(barber) : 'Cualquier barbero disponible',
+      };
+    });
+
+    const primaryPerson = personsData[0];
+    const primaryServices = primaryPerson?.services || [];
 
     const booking: AppointmentBooking = {
       name: this.name().trim(),
       phone: this.phone().trim(),
       peopleCount: this.peopleCount(),
-      serviceId: services[0]?.id || 0,
-      serviceName: serviceNames || 'Servicio general',
+      serviceId: primaryServices[0]?.id || 0,
+      serviceName: primaryServices.map(s => s.name).join(', ') || 'Servicio general',
       servicePrice: totalPrice,
-      services: services.map(s => ({ id: s.id, name: s.name, price: s.price })),
-      barberId: b ? b.id : 'any',
-      barberName: b ? this.employeeService.getFullName(b) : 'Cualquier barbero disponible',
+      services: primaryServices,
+      barberId: primaryPerson?.barberId || 'any',
+      barberName: primaryPerson?.barberName || 'Cualquier barbero disponible',
       date: this.date(),
       time: this.time(),
       notes: this.notes().trim(),
+      persons: personsData,
     };
 
     this.submitBooking.emit(booking);

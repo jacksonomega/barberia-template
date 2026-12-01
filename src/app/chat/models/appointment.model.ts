@@ -4,6 +4,14 @@ export interface SelectedServiceItem {
   price: number;
 }
 
+export interface BookingPerson {
+  guestName: string;        // opcional, ej. "Persona 1", "Hijo"
+  serviceIds: number[];     // servicios seleccionados para esta persona (mínimo 1)
+  barberId: string | null;  // null = "Cualquier Barbero"
+  services?: SelectedServiceItem[];
+  barberName?: string;
+}
+
 export interface AppointmentBooking {
   name: string;
   phone: string;
@@ -17,4 +25,5 @@ export interface AppointmentBooking {
   date: string;
   time: string;
   notes?: string;
+  persons?: BookingPerson[];
 }

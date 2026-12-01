@@ -23,10 +23,18 @@ describe('BookingFormComponent', () => {
     expect(component.isFormValid()).toBe(false);
   });
 
-  it('should increment and decrement people count within bounds', () => {
-    component.incrementPeople();
+  it('should increment and decrement people count within bounds (1 to 4)', () => {
+    component.incrementPeople(); // 2
     expect(component.peopleCount()).toBe(2);
-    component.decrementPeople();
+    component.incrementPeople(); // 3
+    component.incrementPeople(); // 4
+    expect(component.peopleCount()).toBe(4);
+    component.incrementPeople(); // should not exceed 4
+    expect(component.peopleCount()).toBe(4);
+
+    component.decrementPeople(); // 3
+    component.decrementPeople(); // 2
+    component.decrementPeople(); // 1
     expect(component.peopleCount()).toBe(1);
     component.decrementPeople(); // should not go below 1
     expect(component.peopleCount()).toBe(1);
@@ -57,5 +65,117 @@ describe('BookingFormComponent', () => {
     component.toggleService(1);
     expect(component.isServiceSelected(1)).toBe(false);
     expect(component.selectedServiceIds()).toEqual([2]);
+  });
+
+  describe('Multi-person Booking & Tabs', () => {
+    it('should add a person and automatically select their tab', () => {
+      expect(component.persons().length).toBe(1);
+      expect(component.activePersonIndex()).toBe(0);
+
+      component.incrementPeople();
+
+      expect(component.peopleCount()).toBe(2);
+      expect(component.persons().length).toBe(2);
+      expect(component.activePersonIndex()).toBe(1);
+      expect(component.persons()[1].serviceIds).toEqual([]);
+      expect(component.persons()[1].barberId).toBeNull();
+    });
+
+    it('should decrement people and clamp active tab if needed', () => {
+      component.incrementPeople(); // count 2, active index 1
+      component.incrementPeople(); // count 3, active index 2
+
+      expect(component.activePersonIndex()).toBe(2);
+
+      component.decrementPeople(); // count 2
+      expect(component.peopleCount()).toBe(2);
+      expect(component.activePersonIndex()).toBe(1);
+
+      component.setActivePerson(0);
+      component.decrementPeople(); // count 1
+      expect(component.activePersonIndex()).toBe(0);
+    });
+
+    it('should allow independent services and barber for each person', () => {
+      // Persona 1 (index 0)
+      component.setActivePerson(0);
+      component.updateGuestName('Carlos');
+      component.selectedServiceIds.set([1]);
+      component.selectBarber('emp-1');
+
+      // Add Persona 2 (index 1)
+      component.incrementPeople();
+      component.updateGuestName('Hijo');
+      component.selectedServiceIds.set([2, 3]);
+      component.selectBarber('emp-2');
+
+      // Verify Persona 2
+      expect(component.getPersonTabLabel(component.persons()[1], 1)).toBe('Hijo');
+      expect(component.persons()[1].serviceIds).toEqual([2, 3]);
+      expect(component.persons()[1].barberId).toBe('emp-2');
+
+      // Verify Persona 1 remains untouched
+      component.setActivePerson(0);
+      expect(component.getPersonTabLabel(component.persons()[0], 0)).toBe('Carlos');
+      expect(component.persons()[0].serviceIds).toEqual([1]);
+      expect(component.persons()[0].barberId).toBe('emp-1');
+    });
+
+    it('should invalidate form and show warning if any person is missing services', () => {
+      component.name.set('Carlos Mendoza');
+      component.phone.set('+34612345678');
+      component.date.set('2026-11-28');
+      component.time.set('14:30');
+
+      // Persona 1 has service 1
+      component.setActivePerson(0);
+      component.selectedServiceIds.set([1]);
+
+      expect(component.isFormValid()).toBe(true);
+      expect(component.missingServiceMessage()).toBe('');
+
+      // Add Persona 2 with 0 services
+      component.incrementPeople();
+      expect(component.isFormValid()).toBe(false);
+      expect(component.missingServiceMessage()).toBe('Falta elegir servicio para Persona 2');
+
+      // Set guest name for Persona 2
+      component.updateGuestName('Hijo');
+      expect(component.missingServiceMessage()).toBe('Falta elegir servicio para Hijo');
+
+      // Select service for Persona 2
+      component.selectedServiceIds.set([2]);
+      expect(component.isFormValid()).toBe(true);
+      expect(component.missingServiceMessage()).toBe('');
+    });
+
+    it('should emit AppointmentBooking with complete persons array on submit', () => {
+      component.name.set('Carlos Mendoza');
+      component.phone.set('+34612345678');
+      component.date.set('2026-11-28');
+      component.time.set('14:30');
+
+      component.setActivePerson(0);
+      component.updateGuestName('Carlos');
+      component.selectedServiceIds.set([1]);
+
+      component.incrementPeople();
+      component.updateGuestName('Hijo');
+      component.selectedServiceIds.set([2]);
+
+      let emittedBooking: any = null;
+      component.submitBooking.subscribe(b => (emittedBooking = b));
+
+      component.onSubmit();
+
+      expect(emittedBooking).not.toBeNull();
+      expect(emittedBooking.name).toBe('Carlos Mendoza');
+      expect(emittedBooking.peopleCount).toBe(2);
+      expect(emittedBooking.persons).toHaveLength(2);
+      expect(emittedBooking.persons[0].guestName).toBe('Carlos');
+      expect(emittedBooking.persons[0].serviceIds).toEqual([1]);
+      expect(emittedBooking.persons[1].guestName).toBe('Hijo');
+      expect(emittedBooking.persons[1].serviceIds).toEqual([2]);
+    });
   });
 });

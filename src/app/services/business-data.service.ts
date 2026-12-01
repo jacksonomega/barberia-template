@@ -1,10 +1,52 @@
 import { Injectable, computed, inject, effect, PLATFORM_ID, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { Title } from '@angular/platform-browser';
+import { Meta, Title } from '@angular/platform-browser';
 import { CompanyService } from './company.service';
 import { BarberServicesService } from './barber-services.service';
 import { EmployeeService } from './employee.service';
 import { BarberBusinessData } from '../mock/business-data.interface';
+import { CompanyWebConfig, DEFAULT_WEB_CONFIG, WebThemePreset } from '../shared/models/company.model';
+
+const THEME_PALETTES: Record<
+  WebThemePreset,
+  { accent: string; dark: string; light: string; subtle: string; shadow: string }
+> = {
+  crimson: {
+    accent: '#E8262B',
+    dark: '#B81C20',
+    light: '#FF4A4F',
+    subtle: 'rgba(232, 38, 43, 0.35)',
+    shadow: '0 8px 28px rgba(232, 38, 43, 0.35)',
+  },
+  gold: {
+    accent: '#D4A853',
+    dark: '#B08532',
+    light: '#E8C57B',
+    subtle: 'rgba(212, 168, 83, 0.35)',
+    shadow: '0 8px 28px rgba(212, 168, 83, 0.30)',
+  },
+  copper: {
+    accent: '#C87A4B',
+    dark: '#9E5A31',
+    light: '#DF9B72',
+    subtle: 'rgba(200, 122, 75, 0.35)',
+    shadow: '0 8px 28px rgba(200, 122, 75, 0.30)',
+  },
+  emerald: {
+    accent: '#10B981',
+    dark: '#059669',
+    light: '#34D399',
+    subtle: 'rgba(16, 185, 129, 0.35)',
+    shadow: '0 8px 28px rgba(16, 185, 129, 0.30)',
+  },
+  minimal: {
+    accent: '#E4E4E7',
+    dark: '#A1A1AA',
+    light: '#FFFFFF',
+    subtle: 'rgba(228, 228, 231, 0.28)',
+    shadow: '0 8px 28px rgba(255, 255, 255, 0.16)',
+  },
+};
 
 @Injectable({
   providedIn: 'root',
@@ -12,6 +54,7 @@ import { BarberBusinessData } from '../mock/business-data.interface';
 export class BusinessDataService {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly titleService = inject(Title);
+  private readonly metaService = inject(Meta);
   private readonly companyService = inject(CompanyService);
   private readonly barberServicesService = inject(BarberServicesService);
   private readonly employeeService = inject(EmployeeService);
@@ -25,13 +68,23 @@ export class BusinessDataService {
 
   readonly isMock = signal<boolean>(false).asReadonly();
 
+  readonly webConfig = computed<CompanyWebConfig>(() => {
+    const raw = this.company()?.web_config;
+    return {
+      ...DEFAULT_WEB_CONFIG,
+      ...(raw || {}),
+    };
+  });
+
   // Datos actuales del negocio calculados reactivamente desde la API
   readonly business = computed<BarberBusinessData>(() => {
     const c = this.company();
+    const wc = this.webConfig();
     const rawName = (c.name || 'Barbería Shop').trim();
-    const fullName = 'Barbería Shop';
-    const brandName = 'Barbería';
-    const brandAccent = 'Shop';
+    const fullName = rawName;
+    const nameParts = rawName.split(/\s+/).filter(Boolean);
+    const brandName = nameParts.length > 1 ? nameParts.slice(0, -1).join(' ') : rawName;
+    const brandAccent = nameParts.length > 1 ? nameParts[nameParts.length - 1] : '';
 
     const address = (c.address || 'Av. de Marcial Llorente, 114 LC 6, 28696 Pelayos de la Presa, Madrid').trim();
     const contactAddressHtml = address.includes(',')
@@ -68,7 +121,7 @@ export class BusinessDataService {
     const googleMapsUrl = c.google_maps_url || 'https://maps.app.goo.gl/f4jM1hR9sZawkeFe8';
     const googleMapsIframeUrl = `https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed`;
 
-    const cityOrArea = 'Pelayos de la Presa';
+    const cityOrArea = this.extractCityFromAddress(address);
 
     // Servicios mapeados en tiempo real desde la API
     const mappedServices = this.apiServices().map((s) => {
@@ -112,8 +165,8 @@ export class BusinessDataService {
       brandAccent,
       fullName,
       heroLabel: `Barbería · Varones de cualquier edad · ${cityOrArea}`,
-      tagline: 'Tu estilo, nuestra pasión · Pelayos de la Presa',
-      heroDescription: `Especialistas en cortes masculinos, degradados a navaja y a cero, diseño de barba y cuidado personal. Te esperamos en ${address}.`,
+      tagline: wc.hero_subtitle?.trim() || `Tu estilo, nuestra pasión · ${cityOrArea}`,
+      heroDescription: wc.about_text?.trim() || `Especialistas en cortes masculinos, degradados a navaja y a cero, diseño de barba y cuidado personal. Te esperamos en ${address}.`,
       heroStats: [
         { num: 'Pelayos', label: 'de la Presa' },
         { num: `${mappedServices.length}`, label: 'Servicios Disponibles' },
@@ -216,7 +269,7 @@ export class BusinessDataService {
       googleMapsIframeUrl,
       googleMapsTitle: `Ubicación de ${fullName} en ${address}`,
       footerTagline: `${address} · Horario: ${rawHours.replace(/\n/g, ' · ')} · Tel: ${cleanPhone}`,
-      footerCopyText: `${fullName} · Pelayos de la Presa · Todos los derechos reservados`,
+      footerCopyText: `${fullName} · ${cityOrArea} · Todos los derechos reservados`,
       floatingButtonAriaLabel: `Abrir asistente IA de ${fullName}`,
       chatInitialMessage: `¡Hola! Soy el asistente virtual de **${fullName}** en ${address}.\n\n` +
         `• **Horario:** ${rawHours.replace(/\n/g, ' | ')}.\n` +
@@ -239,12 +292,83 @@ export class BusinessDataService {
     if (this.isBrowser) {
       effect(() => {
         const c = this.company();
+        const b = this.business();
+        const wc = this.webConfig();
         if (c && c.name) {
-          this.titleService.setTitle(
-            `Barbería Shop | Pelayos de la Presa · ${c.address || ''}`
-          );
+          const pageTitle = `${c.name} · ${c.address || 'Reserva tu cita online'}`;
+          this.titleService.setTitle(pageTitle);
+          this.metaService.updateTag({ name: 'description', content: b.heroDescription });
+          this.metaService.updateTag({ property: 'og:title', content: pageTitle });
+          this.metaService.updateTag({ property: 'og:description', content: b.heroDescription });
+          if (wc.hero_image_url) {
+            this.metaService.updateTag({ property: 'og:image', content: wc.hero_image_url });
+          }
+          this.upsertBarberShopJsonLd(c.name, c.address, b.contactPhone, c.business_hours, [
+            b.contactInstagramUrl,
+            b.facebookUrl,
+            b.youtubeUrl,
+          ].filter((u): u is string => Boolean(u)));
         }
       });
+
+      effect(() => {
+        const wc = this.webConfig();
+        const preset = THEME_PALETTES[wc.theme_preset] ?? THEME_PALETTES.crimson;
+        const root = document.documentElement.style;
+        root.setProperty('--red', preset.accent);
+        root.setProperty('--red-dark', preset.dark);
+        root.setProperty('--gold', preset.accent);
+        root.setProperty('--gold-light', preset.light);
+        root.setProperty('--gold-dark', preset.dark);
+        root.setProperty('--accent', preset.accent);
+        root.setProperty('--border', preset.accent);
+        root.setProperty('--border-subtle', preset.subtle);
+        root.setProperty('--gradient-gold', `linear-gradient(90deg, ${preset.accent} 0%, ${preset.dark} 100%)`);
+        root.setProperty('--shadow-gold', preset.shadow);
+        root.setProperty('--card-border', preset.accent);
+      });
     }
+  }
+
+  private extractCityFromAddress(address: string): string {
+    const parts = address
+      .split(',')
+      .map((p) => p.replace(/^\d{4,5}\s+/, '').trim())
+      .filter(Boolean);
+    if (parts.length >= 2) {
+      return parts[parts.length - 2];
+    }
+    return parts[0] || 'Barbería';
+  }
+
+  private upsertBarberShopJsonLd(
+    name: string,
+    address: string,
+    telephone: string,
+    openingHours: string,
+    sameAs: string[],
+  ): void {
+    if (typeof document === 'undefined') return;
+    const scriptId = 'barbershop-jsonld';
+    let script = document.getElementById(scriptId) as HTMLScriptElement | null;
+    if (!script) {
+      script = document.createElement('script');
+      script.type = 'application/ld+json';
+      script.id = scriptId;
+      document.head.appendChild(script);
+    }
+    const schema = {
+      '@context': 'https://schema.org',
+      '@type': 'BarberShop',
+      name,
+      telephone,
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: address,
+      },
+      openingHours: openingHours ? openingHours.replace(/\n/g, '; ') : undefined,
+      sameAs: sameAs.length > 0 ? sameAs : undefined,
+    };
+    script.textContent = JSON.stringify(schema);
   }
 }
