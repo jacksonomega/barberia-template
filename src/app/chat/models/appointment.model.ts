@@ -26,4 +26,5 @@ export interface AppointmentBooking {
   time: string;
   notes?: string;
   persons?: BookingPerson[];
+  phoneVerificationToken?: string;
 }

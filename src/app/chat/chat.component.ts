@@ -1,10 +1,11 @@
-import { Component, signal, computed, ViewChild, ElementRef, AfterViewChecked, inject } from '@angular/core';
+import { Component, signal, computed, ViewChild, ElementRef, AfterViewChecked, OnDestroy, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { QuickBookingModalComponent } from './components/quick-booking-modal/quick-booking-modal.component';
 import { AppointmentBooking } from './models/appointment.model';
 import { BusinessDataService } from '../services/business-data.service';
+import { PhoneVerificationService } from '../services/phone-verification.service';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -22,18 +23,32 @@ interface Message {
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.css',
 })
-export class ChatComponent implements AfterViewChecked {
+export class ChatComponent implements AfterViewChecked, OnDestroy {
   @ViewChild('messagesEnd') messagesEnd!: ElementRef;
 
   readonly businessService = inject(BusinessDataService);
+  readonly phoneVerification = inject(PhoneVerificationService);
   readonly b = this.businessService.business;
 
+  readonly maxMessageLength = 800;
+  readonly minCooldownSeconds = 2;
+
   isBookingModalOpen = signal(false);
+  private lastPhoneVerificationToken = signal<string | null>(null);
 
   messages = signal<Message[]>([]);
 
   inputText = '';
+  /** Campo trampa invisible (honeypot) que solo rellenan bots automatizados */
+  honeypot = '';
   isTyping = signal(false);
+  cooldownSeconds = signal(0);
+  rateLimitMessage = signal<string | null>(null);
+  conversationLimitReached = signal(false);
+
+  private cooldownTimer: ReturnType<typeof setInterval> | null = null;
+  private lastSentText = '';
+  private lastSentAt = 0;
 
   constructor() {
     this.messages.set([
@@ -43,6 +58,13 @@ export class ChatComponent implements AfterViewChecked {
         time: this.getTime(),
       },
     ]);
+  }
+
+  ngOnDestroy() {
+    if (this.cooldownTimer) {
+      clearInterval(this.cooldownTimer);
+      this.cooldownTimer = null;
+    }
   }
 
   // Detecta si el último mensaje del asistente requiere confirmación y aún no fue respondido
@@ -67,11 +89,93 @@ export class ChatComponent implements AfterViewChecked {
   }
 
   private readonly chatApiUrl = 'https://barber-api.omega-studio.tech/api/chat/stream';
-  sessionId = Math.random().toString(36).substring(2, 15);
+  private readonly visitorId = this.getOrCreateVisitorId();
+  sessionId = this.generateId('conv');
+
+  private generateId(prefix: string): string {
+    const rand = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+      : Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+    return `${prefix}_${rand}`;
+  }
+
+  private getOrCreateVisitorId(): string {
+    const storageKey = 'barberia_visitor_id';
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const existing = localStorage.getItem(storageKey);
+        if (existing && existing.trim().length >= 8) {
+          return existing.trim();
+        }
+        const created = this.generateId('vis');
+        localStorage.setItem(storageKey, created);
+        return created;
+      }
+    } catch {
+      // ignore storage errors in restricted contexts
+    }
+    return this.generateId('vis');
+  }
+
+  private startCooldown(seconds: number) {
+    const secs = Math.max(1, Math.min(300, Math.ceil(seconds)));
+    if (this.cooldownTimer) {
+      clearInterval(this.cooldownTimer);
+    }
+    this.cooldownSeconds.set(secs);
+    this.cooldownTimer = setInterval(() => {
+      const next = this.cooldownSeconds() - 1;
+      if (next <= 0) {
+        this.cooldownSeconds.set(0);
+        this.rateLimitMessage.set(null);
+        if (this.cooldownTimer) {
+          clearInterval(this.cooldownTimer);
+          this.cooldownTimer = null;
+        }
+      } else {
+        this.cooldownSeconds.set(next);
+      }
+    }, 1000);
+  }
+
+  startNewConversation() {
+    this.sessionId = this.generateId('conv');
+    this.conversationLimitReached.set(false);
+    this.rateLimitMessage.set(null);
+    this.messages.set([
+      {
+        role: 'assistant',
+        text: this.b().chatInitialMessage,
+        time: this.getTime(),
+      },
+    ]);
+  }
 
   async sendMessage(customText?: string) {
-    const text = (customText !== undefined ? customText : this.inputText).trim();
-    if (!text || this.isTyping()) return;
+    // Bloquear si un bot rellenó el honeypot
+    if (this.honeypot.trim()) return;
+
+    const rawText = (customText !== undefined ? customText : this.inputText).trim();
+    if (!rawText || this.isTyping() || this.cooldownSeconds() > 0) return;
+
+    if (rawText.length > this.maxMessageLength) {
+      this.rateLimitMessage.set(`El mensaje no puede superar los ${this.maxMessageLength} caracteres.`);
+      return;
+    }
+
+    // Bloqueo rápido en cliente de duplicado idéntico en < 10 segundos
+    const normalized = rawText.toLowerCase().replace(/\s+/g, ' ');
+    const nowMs = Date.now();
+    if (normalized === this.lastSentText && (nowMs - this.lastSentAt) < 10_000) {
+      this.rateLimitMessage.set('Ya acabas de enviar ese mismo mensaje. Espera unos segundos.');
+      this.startCooldown(5);
+      return;
+    }
+
+    const text = rawText;
+    this.lastSentText = normalized;
+    this.lastSentAt = nowMs;
+    this.rateLimitMessage.set(null);
 
     // Marcar cualquier confirmación previa pendiente como gestionada
     this.messages.update(msgs =>
@@ -104,19 +208,62 @@ export class ChatComponent implements AfterViewChecked {
         return;
       }
 
+      const verificationToken =
+        this.lastPhoneVerificationToken() || this.phoneVerification.getVerificationToken() || undefined;
+
       const response = await fetch(this.chatApiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
+          visitor_id: this.visitorId,
+          conversation_id: this.sessionId,
           sessionId: this.sessionId,
           chatInput: text,
-          message: text
+          message: text,
+          website: this.honeypot,
+          ...(verificationToken ? { phone_verification_token: verificationToken } : {})
         })
       });
 
       if (!response.ok) {
+        let serverDetail = '';
+        try {
+          const errJson = await response.json();
+          serverDetail = typeof errJson?.detail === 'string' ? errJson.detail : '';
+        } catch {
+          // ignore parse errors
+        }
+
+        if (response.status === 429) {
+          const retryHeader = Number(response.headers.get('Retry-After'));
+          const retrySec = Number.isFinite(retryHeader) && retryHeader > 0 ? retryHeader : 15;
+          const msg = serverDetail || `Has enviado demasiados mensajes. Espera ${retrySec} segundos para continuar.`;
+          this.rateLimitMessage.set(msg);
+          if (msg.toLowerCase().includes('conversación') || msg.toLowerCase().includes('conversation')) {
+            this.conversationLimitReached.set(true);
+          } else {
+            this.startCooldown(retrySec);
+          }
+          this.messages.update(msgs => [...msgs, {
+            role: 'assistant',
+            text: msg,
+            time: this.getTime()
+          }]);
+          return;
+        }
+
+        if (response.status === 400 && serverDetail) {
+          this.rateLimitMessage.set(serverDetail);
+          this.messages.update(msgs => [...msgs, {
+            role: 'assistant',
+            text: serverDetail,
+            time: this.getTime()
+          }]);
+          return;
+        }
+
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
@@ -158,6 +305,7 @@ export class ChatComponent implements AfterViewChecked {
         }
       ]);
 
+      this.startCooldown(this.minCooldownSeconds);
       console.log('[Asistente]:', botReply, '| Requiere confirmación:', requiresConfirmation);
     } catch (error) {
       console.error('Error al contactar con el agente AI:', error);
@@ -307,6 +455,15 @@ export class ChatComponent implements AfterViewChecked {
   }
 
   onBookingConfirmed(booking: AppointmentBooking) {
+    if (booking.phoneVerificationToken) {
+      this.lastPhoneVerificationToken.set(booking.phoneVerificationToken);
+    } else {
+      const storedToken = this.phoneVerification.getVerificationToken(booking.phone);
+      if (storedToken) {
+        this.lastPhoneVerificationToken.set(storedToken);
+      }
+    }
+
     // Si son 2 o más personas, enviar formato de reserva grupal estructurado para el agente/n8n
     if (booking.peopleCount >= 2 && booking.persons && booking.persons.length >= 2) {
       let dateStr = booking.date;

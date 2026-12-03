@@ -665,3 +665,140 @@
   border-color: var(--red-dark, #B91C1C);
 }
 
+/* ─── PHONE WHATSAPP OTP VERIFICATION ─── */
+.custom-input.input-verified {
+  border-color: rgba(34, 197, 94, 0.55);
+}
+
+.custom-input.input-invalid {
+  border-color: rgba(239, 68, 68, 0.6);
+}
+
+.phone-error-hint {
+  font-size: 0.74rem;
+  color: #FCA5A5;
+}
+
+.phone-verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #4ADE80;
+  margin-top: 2px;
+}
+
+.otp-verification-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.otp-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.otp-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-width: 200px;
+}
+
+.otp-shield-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  color: #4ADE80;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.otp-title {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary, #FFFFFF);
+}
+
+.otp-subtitle {
+  margin: 2px 0 0;
+  font-size: 0.74rem;
+  color: var(--text-secondary, #A1A1AA);
+  line-height: 1.35;
+}
+
+.btn-send-otp,
+.btn-verify-otp {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-send-otp {
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.45);
+  color: #86EFAC;
+}
+
+.btn-send-otp:hover:not(:disabled) {
+  background: rgba(34, 197, 94, 0.26);
+  color: #FFFFFF;
+}
+
+.btn-verify-otp {
+  background: var(--red);
+  border: 1px solid var(--red);
+  color: #FFFFFF;
+}
+
+.btn-send-otp:disabled,
+.btn-verify-otp:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.otp-code-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.otp-code-input {
+  max-width: 190px;
+  letter-spacing: 0.22em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.otp-info-msg {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #86EFAC;
+}
+
+.otp-error-msg {
+  margin: 0;
+  font-size: 0.75rem;
+  color: #FCA5A5;
+}
+

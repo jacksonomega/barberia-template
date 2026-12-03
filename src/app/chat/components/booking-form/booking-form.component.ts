@@ -1,9 +1,10 @@
-import { Component, EventEmitter, Output, inject, signal, computed, effect, untracked } from '@angular/core';
+import { Component, EventEmitter, Output, OnDestroy, inject, signal, computed, effect, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BarberServicesService } from '../../../services/barber-services.service';
 import { EmployeeService } from '../../../services/employee.service';
 import { CompanyService } from '../../../services/company.service';
+import { PhoneVerificationService } from '../../../services/phone-verification.service';
 import { AppointmentBooking, BookingPerson } from '../../models/appointment.model';
 import { BookingSummaryComponent, PersonSummaryItem } from '../booking-summary/booking-summary.component';
 
@@ -14,10 +15,11 @@ import { BookingSummaryComponent, PersonSummaryItem } from '../booking-summary/b
   templateUrl: './booking-form.component.html',
   styleUrl: './booking-form.component.css',
 })
-export class BookingFormComponent {
+export class BookingFormComponent implements OnDestroy {
   readonly servicesService = inject(BarberServicesService);
   readonly employeeService = inject(EmployeeService);
   readonly companyService = inject(CompanyService);
+  readonly phoneVerification = inject(PhoneVerificationService);
 
   @Output() submitBooking = new EventEmitter<AppointmentBooking>();
   @Output() cancel = new EventEmitter<void>();
@@ -29,6 +31,42 @@ export class BookingFormComponent {
   date = signal('');
   time = signal('');
   notes = signal('');
+
+  // Señales de verificación móvil por WhatsApp (OTP)
+  otpSentForPhone = signal<string | null>(null);
+  otpCode = signal('');
+  otpSending = signal(false);
+  otpVerifying = signal(false);
+  otpCooldown = signal(0);
+  otpError = signal('');
+  otpInfo = signal('');
+  private otpCooldownTimer: ReturnType<typeof setInterval> | null = null;
+
+  readonly normalizedPhone = computed(() =>
+    this.phoneVerification.normalizeMobilePhone(this.phone())
+  );
+
+  readonly phoneFormatError = computed(() => {
+    const raw = this.phone().trim();
+    if (raw.length < 4) return '';
+    return this.normalizedPhone()
+      ? ''
+      : 'Introduce un número móvil real válido (ej. +34 612 345 678).';
+  });
+
+  readonly isPhoneVerified = computed(() => {
+    const norm = this.normalizedPhone();
+    return !!norm && this.phoneVerification.isPhoneVerified(norm);
+  });
+
+  readonly isOtpBoxVisible = computed(
+    () => !!this.normalizedPhone() && !this.isPhoneVerified()
+  );
+
+  readonly isOtpCodeStepVisible = computed(() => {
+    const norm = this.normalizedPhone();
+    return !!norm && !this.isPhoneVerified() && this.otpSentForPhone() === norm;
+  });
 
   // Array de personas para configuración individual
   persons = signal<BookingPerson[]>([
@@ -226,7 +264,8 @@ export class BookingFormComponent {
   readonly isFormValid = computed(() => {
     const hasBasicInfo =
       this.name().trim().length >= 2 &&
-      this.phone().trim().length >= 6 &&
+      Boolean(this.normalizedPhone()) &&
+      this.isPhoneVerified() &&
       this.date().trim().length > 0 &&
       this.time().trim().length > 0;
 
@@ -234,6 +273,17 @@ export class BookingFormComponent {
 
     // Todas las personas deben tener al menos 1 servicio
     return this.persons().every(p => p.serviceIds.length > 0);
+  });
+
+  readonly isMissingOnlyPhoneVerification = computed(() => {
+    return (
+      this.name().trim().length >= 2 &&
+      Boolean(this.normalizedPhone()) &&
+      !this.isPhoneVerified() &&
+      this.date().trim().length > 0 &&
+      this.time().trim().length > 0 &&
+      this.persons().every(p => p.serviceIds.length > 0)
+    );
   });
 
   constructor() {
@@ -356,6 +406,102 @@ export class BookingFormComponent {
     this.time.set(slot);
   }
 
+  ngOnDestroy() {
+    if (this.otpCooldownTimer) {
+      clearInterval(this.otpCooldownTimer);
+      this.otpCooldownTimer = null;
+    }
+  }
+
+  onPhoneInput(val: string) {
+    this.phone.set(val);
+    this.otpError.set('');
+  }
+
+  onOtpCodeInput(val: string) {
+    const digitsOnly = String(val || '').replace(/\D/g, '').slice(0, 6);
+    this.otpCode.set(digitsOnly);
+    this.otpError.set('');
+  }
+
+  private startOtpCooldown(seconds: number) {
+    const secs = Math.max(1, Math.min(300, Math.ceil(seconds)));
+    if (this.otpCooldownTimer) {
+      clearInterval(this.otpCooldownTimer);
+    }
+    this.otpCooldown.set(secs);
+    this.otpCooldownTimer = setInterval(() => {
+      const next = this.otpCooldown() - 1;
+      if (next <= 0) {
+        this.otpCooldown.set(0);
+        if (this.otpCooldownTimer) {
+          clearInterval(this.otpCooldownTimer);
+          this.otpCooldownTimer = null;
+        }
+      } else {
+        this.otpCooldown.set(next);
+      }
+    }, 1000);
+  }
+
+  sendVerificationCode() {
+    const norm = this.normalizedPhone();
+    if (!norm || this.otpSending() || this.otpCooldown() > 0) return;
+
+    this.otpSending.set(true);
+    this.otpError.set('');
+    this.otpInfo.set('');
+
+    this.phoneVerification.sendCode(norm).subscribe({
+      next: (res) => {
+        this.otpSending.set(false);
+        this.otpSentForPhone.set(res.normalized_phone || norm);
+        this.otpCode.set('');
+        this.otpInfo.set('Hemos enviado un código de 6 dígitos a tu WhatsApp. Introdúcelo aquí abajo.');
+        this.startOtpCooldown(res.cooldown_seconds || 60);
+      },
+      error: (err) => {
+        this.otpSending.set(false);
+        const detail = err?.error?.detail;
+        this.otpError.set(
+          typeof detail === 'string' && detail
+            ? detail
+            : 'No pudimos enviar el código en este momento. Comprueba el número e inténtalo de nuevo.'
+        );
+        if (err?.status === 429) {
+          this.startOtpCooldown(30);
+        }
+      },
+    });
+  }
+
+  confirmVerificationCode() {
+    const norm = this.normalizedPhone();
+    const code = this.otpCode().trim();
+    if (!norm || code.length !== 6 || this.otpVerifying()) return;
+
+    this.otpVerifying.set(true);
+    this.otpError.set('');
+
+    this.phoneVerification.verifyCode(norm, code).subscribe({
+      next: () => {
+        this.otpVerifying.set(false);
+        this.otpCode.set('');
+        this.otpInfo.set('');
+        this.otpError.set('');
+      },
+      error: (err) => {
+        this.otpVerifying.set(false);
+        const detail = err?.error?.detail;
+        this.otpError.set(
+          typeof detail === 'string' && detail
+            ? detail
+            : 'Código incorrecto o expirado. Revisa tu WhatsApp e inténtalo de nuevo.'
+        );
+      },
+    });
+  }
+
   private parseIsoDate(iso: string): Date | null {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
     if (!match) return null;
@@ -397,9 +543,12 @@ export class BookingFormComponent {
     const primaryPerson = personsData[0];
     const primaryServices = primaryPerson?.services || [];
 
+    const normalizedPhone = this.normalizedPhone() || this.phone().trim();
+    const verificationToken = this.phoneVerification.getVerificationToken(normalizedPhone) || undefined;
+
     const booking: AppointmentBooking = {
       name: this.name().trim(),
-      phone: this.phone().trim(),
+      phone: normalizedPhone,
       peopleCount: this.peopleCount(),
       serviceId: primaryServices[0]?.id || 0,
       serviceName: primaryServices.map(s => s.name).join(', ') || 'Servicio general',
@@ -411,6 +560,7 @@ export class BookingFormComponent {
       time: this.time(),
       notes: this.notes().trim(),
       persons: personsData,
+      phoneVerificationToken: verificationToken,
     };
 
     this.submitBooking.emit(booking);

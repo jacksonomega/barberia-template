@@ -1,11 +1,14 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { BookingFormComponent } from './booking-form.component';
+import { PhoneVerificationService } from '../../../services/phone-verification.service';
 
 describe('BookingFormComponent', () => {
   let component: BookingFormComponent;
+  let phoneVerification: PhoneVerificationService;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -13,8 +16,17 @@ describe('BookingFormComponent', () => {
       providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
+    phoneVerification = TestBed.inject(PhoneVerificationService);
+    phoneVerification.clearStoredVerifications();
+    httpMock = TestBed.inject(HttpTestingController);
+
     const fixture = TestBed.createComponent(BookingFormComponent);
     component = fixture.componentInstance;
+  });
+
+  afterEach(() => {
+    httpMock.match(() => true);
+    phoneVerification.clearStoredVerifications();
   });
 
   it('should create and initialize default values', () => {
@@ -40,13 +52,20 @@ describe('BookingFormComponent', () => {
     expect(component.peopleCount()).toBe(1);
   });
 
-  it('should validate form correctly when fields are filled', () => {
+  it('should validate form correctly when fields and phone verification are completed', () => {
     component.name.set('Jackson');
     component.phone.set('+34600112233');
     component.selectedServiceIds.set([1]);
     component.date.set('2026-10-15');
     component.time.set('10:00');
 
+    expect(component.isPhoneVerified()).toBe(false);
+    expect(component.isOtpBoxVisible()).toBe(true);
+    expect(component.isMissingOnlyPhoneVerification()).toBe(true);
+    expect(component.isFormValid()).toBe(false);
+
+    phoneVerification.storeVerifiedPhone('+34600112233', 'pv1.token');
+    expect(component.isPhoneVerified()).toBe(true);
     expect(component.isFormValid()).toBe(true);
   });
 
@@ -65,6 +84,60 @@ describe('BookingFormComponent', () => {
     component.toggleService(1);
     expect(component.isServiceSelected(1)).toBe(false);
     expect(component.selectedServiceIds()).toEqual([2]);
+  });
+
+  describe('Phone WhatsApp OTP Verification', () => {
+    it('should reject fake, repeated or landline numbers', () => {
+      for (const badPhone of ['666666666', '123456789', '912345678']) {
+        component.onPhoneInput(badPhone);
+        expect(component.normalizedPhone()).toBeNull();
+        expect(component.phoneFormatError().length).toBeGreaterThan(0);
+      }
+    });
+
+    it('should verify phone through sendVerificationCode and confirmVerificationCode', () => {
+      component.name.set('Carlos Mendoza');
+      component.onPhoneInput('612345678');
+      component.selectedServiceIds.set([1]);
+      component.date.set('2026-11-28');
+      component.time.set('14:30');
+
+      expect(component.normalizedPhone()).toBe('+34612345678');
+      expect(component.isFormValid()).toBe(false);
+
+      component.sendVerificationCode();
+      const sendReq = httpMock.expectOne(`${phoneVerification.baseUrl}/send`);
+      expect(sendReq.request.method).toBe('POST');
+      expect(sendReq.request.body).toEqual({ phone: '+34612345678' });
+      sendReq.flush({
+        sent: true,
+        normalized_phone: '+34612345678',
+        expires_in_seconds: 600,
+        cooldown_seconds: 60,
+      });
+
+      expect(component.isOtpCodeStepVisible()).toBe(true);
+
+      component.onOtpCodeInput('123456');
+      component.confirmVerificationCode();
+      const verifyReq = httpMock.expectOne(`${phoneVerification.baseUrl}/verify`);
+      expect(verifyReq.request.method).toBe('POST');
+      expect(verifyReq.request.body).toEqual({ phone: '+34612345678', code: '123456' });
+      verifyReq.flush({
+        verified: true,
+        normalized_phone: '+34612345678',
+        verification_token: 'pv1.signed.token',
+        expires_in_seconds: 2592000,
+      });
+
+      expect(component.isPhoneVerified()).toBe(true);
+      expect(component.isFormValid()).toBe(true);
+
+      // Changing the phone number after verification invalidates verification state for the new number
+      component.onPhoneInput('699112233');
+      expect(component.isPhoneVerified()).toBe(false);
+      expect(component.isFormValid()).toBe(false);
+    });
   });
 
   describe('Multi-person Booking & Tabs', () => {
@@ -124,6 +197,7 @@ describe('BookingFormComponent', () => {
     it('should invalidate form and show warning if any person is missing services', () => {
       component.name.set('Carlos Mendoza');
       component.phone.set('+34612345678');
+      phoneVerification.storeVerifiedPhone('+34612345678', 'pv1.verified');
       component.date.set('2026-11-28');
       component.time.set('14:30');
 
@@ -149,9 +223,10 @@ describe('BookingFormComponent', () => {
       expect(component.missingServiceMessage()).toBe('');
     });
 
-    it('should emit AppointmentBooking with complete persons array on submit', () => {
+    it('should emit AppointmentBooking with complete persons array and verification token on submit', () => {
       component.name.set('Carlos Mendoza');
       component.phone.set('+34612345678');
+      phoneVerification.storeVerifiedPhone('+34612345678', 'pv1.verified.tok');
       component.date.set('2026-11-28');
       component.time.set('14:30');
 
@@ -170,6 +245,8 @@ describe('BookingFormComponent', () => {
 
       expect(emittedBooking).not.toBeNull();
       expect(emittedBooking.name).toBe('Carlos Mendoza');
+      expect(emittedBooking.phone).toBe('+34612345678');
+      expect(emittedBooking.phoneVerificationToken).toBe('pv1.verified.tok');
       expect(emittedBooking.peopleCount).toBe(2);
       expect(emittedBooking.persons).toHaveLength(2);
       expect(emittedBooking.persons[0].guestName).toBe('Carlos');
