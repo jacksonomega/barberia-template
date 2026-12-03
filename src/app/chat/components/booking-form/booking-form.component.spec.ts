@@ -138,6 +138,34 @@ describe('BookingFormComponent', () => {
       expect(component.isPhoneVerified()).toBe(false);
       expect(component.isFormValid()).toBe(false);
     });
+
+    it('should explain exact submitBlockInfo reason when name, phone format or OTP is missing', () => {
+      component.selectedServiceIds.set([1]);
+      component.date.set('2026-11-28');
+      component.time.set('14:30');
+
+      // 1. Missing name
+      component.name.set('');
+      component.onPhoneInput('612345678');
+      expect(component.submitBlockInfo()?.targetId).toBe('book-name');
+      expect(component.submitBlockInfo()?.title).toContain('nombre');
+
+      // 2. Invalid dummy phone
+      component.name.set('Carlos Mendoza');
+      component.onPhoneInput('123456789');
+      expect(component.submitBlockInfo()?.targetId).toBe('book-phone');
+      expect(component.submitBlockInfo()?.title).toContain('no es válido');
+
+      // 3. Valid phone pending OTP verification
+      component.onPhoneInput('612345678');
+      expect(component.submitBlockInfo()?.targetId).toBe('otp-verification-card');
+      expect(component.submitBlockInfo()?.title).toContain('verificar');
+
+      // 4. Verified phone -> no submit block
+      phoneVerification.storeVerifiedPhone('+34612345678', 'pv1.token');
+      expect(component.submitBlockInfo()).toBeNull();
+      expect(component.isFormValid()).toBe(true);
+    });
   });
 
   describe('Multi-person Booking & Tabs', () => {

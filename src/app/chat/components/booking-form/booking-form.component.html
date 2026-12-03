@@ -29,21 +29,106 @@
       </div>
 
       <div class="form-group">
-        <label for="book-phone" class="input-label">Teléfono de Contacto *</label>
+        <label for="book-phone" class="input-label">Teléfono Móvil (WhatsApp) *</label>
         <div class="input-container">
           <input
             id="book-phone"
             type="tel"
             [ngModel]="phone()"
-            (ngModelChange)="phone.set($event)"
+            (ngModelChange)="onPhoneInput($event)"
             name="phone"
             placeholder="Ej. +34 612 345 678"
             required
             class="custom-input"
+            [class.input-verified]="isPhoneVerified()"
+            [class.input-invalid]="!!phoneFormatError()"
           />
         </div>
+        @if (phoneFormatError()) {
+          <span class="phone-error-hint">{{ phoneFormatError() }}</span>
+        } @else if (isPhoneVerified()) {
+          <span class="phone-verified-badge" id="phone-verified-badge">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>Móvil verificado por WhatsApp ({{ normalizedPhone() }})</span>
+          </span>
+        }
       </div>
     </div>
+
+    <!-- BLOQUE DE VERIFICACIÓN DE MÓVIL POR WHATSAPP (OTP) -->
+    @if (isOtpBoxVisible()) {
+      <div class="otp-verification-card" id="otp-verification-card">
+        <div class="otp-header-row">
+          <div class="otp-title-wrap">
+            <span class="otp-shield-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+            </span>
+            <div>
+              <p class="otp-title">Confirma tu móvil por WhatsApp</p>
+              <p class="otp-subtitle">
+                Enviaremos un código gratuito de 6 dígitos al <strong>{{ normalizedPhone() }}</strong> para verificar que el número es real.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="btn-send-otp"
+            id="send-whatsapp-otp-btn"
+            (click)="sendVerificationCode()"
+            [disabled]="otpSending() || otpCooldown() > 0"
+          >
+            @if (otpSending()) {
+              <span>Enviando...</span>
+            } @else if (otpCooldown() > 0) {
+              <span>Reenviar en {{ otpCooldown() }}s</span>
+            } @else if (isOtpCodeStepVisible()) {
+              <span>Reenviar código</span>
+            } @else {
+              <span>Enviar código WhatsApp</span>
+            }
+          </button>
+        </div>
+
+        @if (otpInfo()) {
+          <p class="otp-info-msg">{{ otpInfo() }}</p>
+        }
+
+        @if (isOtpCodeStepVisible()) {
+          <div class="otp-code-row">
+            <input
+              id="book-otp-code"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              [ngModel]="otpCode()"
+              (ngModelChange)="onOtpCodeInput($event)"
+              (keydown.enter)="$event.preventDefault(); confirmVerificationCode()"
+              name="otpCode"
+              placeholder="Código de 6 dígitos"
+              class="custom-input otp-code-input"
+            />
+            <button
+              type="button"
+              class="btn-verify-otp"
+              id="confirm-whatsapp-otp-btn"
+              (click)="confirmVerificationCode()"
+              [disabled]="otpCode().length !== 6 || otpVerifying()"
+            >
+              {{ otpVerifying() ? 'Verificando...' : 'Verificar móvil' }}
+            </button>
+          </div>
+        }
+
+        @if (otpError()) {
+          <p class="otp-error-msg" role="alert">{{ otpError() }}</p>
+        }
+      </div>
+    }
   </div>
 
   <!-- SECCIÓN: PERSONAS -->
@@ -355,6 +440,32 @@
       Configurar
     </button>
   </div>
+
+  <!-- AVISO DINÁMICO DEL MOTIVO POR EL QUE NO SE PUEDE CONFIRMAR -->
+  @if (submitBlockInfo(); as block) {
+    <div class="missing-service-alert" id="booking-submit-block-alert" role="status">
+      <div class="alert-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+      <div class="alert-content">
+        <span class="alert-title">{{ block.title }}</span>
+        <span class="alert-subtitle">{{ block.subtitle }}</span>
+      </div>
+      @if (block.targetId) {
+        <button
+          type="button"
+          class="btn-fix-person"
+          (click)="scrollToField(block.targetId)"
+        >
+          Ir al campo
+        </button>
+      }
+    </div>
+  }
 
   <!-- ACCIONES DEL FORMULARIO -->
   <div class="form-actions">

@@ -286,6 +286,63 @@ export class BookingFormComponent implements OnDestroy {
     );
   });
 
+  readonly submitBlockInfo = computed<{ title: string; subtitle: string; targetId?: string } | null>(() => {
+    if (this.isFormValid()) return null;
+
+    if (this.name().trim().length < 2) {
+      return {
+        title: 'Falta tu nombre completo',
+        subtitle: 'Introduce al menos 2 caracteres en "Tus Datos".',
+        targetId: 'book-name',
+      };
+    }
+
+    const rawPhone = this.phone().trim();
+    if (!rawPhone) {
+      return {
+        title: 'Falta tu teléfono móvil',
+        subtitle: 'Introduce tu número de WhatsApp en "Tus Datos".',
+        targetId: 'book-phone',
+      };
+    }
+
+    if (!this.normalizedPhone()) {
+      return {
+        title: 'El número de teléfono no es válido',
+        subtitle:
+          'Usa un móvil real válido (en España debe empezar por 6 o 7, sin dígitos repetidos ni secuencias de prueba como 123456789).',
+        targetId: 'book-phone',
+      };
+    }
+
+    if (!this.isPhoneVerified()) {
+      return {
+        title: 'Falta verificar tu número móvil por WhatsApp',
+        subtitle:
+          'Pulsa «Enviar código WhatsApp» arriba e introduce los 6 dígitos para habilitar la reserva.',
+        targetId: 'otp-verification-card',
+      };
+    }
+
+    if (!this.date().trim()) {
+      return {
+        title: 'Falta elegir la fecha',
+        subtitle: 'Selecciona un día disponible en el calendario.',
+        targetId: 'book-date',
+      };
+    }
+
+    if (!this.time().trim()) {
+      return {
+        title: 'Falta elegir una hora',
+        subtitle: 'Selecciona uno de los tramos horarios disponibles.',
+        targetId: 'book-date',
+      };
+    }
+
+    return null;
+  });
+
   constructor() {
     // Inicializar con el primer servicio si ya están disponibles
     const currentServices = this.services();
@@ -404,6 +461,16 @@ export class BookingFormComponent implements OnDestroy {
 
   selectTime(slot: string) {
     this.time.set(slot);
+  }
+
+  scrollToField(elementId?: string) {
+    if (!elementId || typeof document === 'undefined') return;
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
+      el.focus({ preventScroll: true });
+    }
   }
 
   ngOnDestroy() {
