@@ -69,7 +69,7 @@ interface WidgetMessage {
             </div>
             <div class="fcw-header__text">
               <p class="fcw-title" [title]="b().chatAssistantName">{{ b().chatAssistantName }}</p>
-              <p class="fcw-status"><span class="fcw-dot"></span> En línea · Respuesta inmediata</p>
+              <p class="fcw-status"><span class="fcw-dot"></span> En línea<span class="fcw-status-extra"> · Respuesta inmediata</span></p>
             </div>
           </div>
 
@@ -84,7 +84,7 @@ interface WidgetMessage {
             </button>
             <a
               [routerLink]="['/chat']"
-              class="kd-ui-icon-btn"
+              class="kd-ui-icon-btn fcw-expand-btn"
               title="Abrir chat en pantalla completa"
               aria-label="Abrir chat en pantalla completa"
             >
@@ -256,7 +256,7 @@ interface WidgetMessage {
       position: fixed;
       bottom: 24px;
       right: 24px;
-      z-index: 960;
+      z-index: 9995;
       width: min(400px, calc(100vw - 24px));
       height: min(560px, calc(100dvh - 108px));
       background: var(--bg-base, #0B0B0D);
@@ -563,24 +563,36 @@ interface WidgetMessage {
         display: block;
         position: fixed;
         inset: 0;
-        z-index: 955;
-        background: rgba(5, 5, 7, 0.78);
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
+        z-index: 9990;
+        background: rgba(5, 5, 7, 0.85);
         overscroll-behavior: contain;
         touch-action: none;
       }
       .fcw-drawer {
-        top: 50%;
-        left: 50%;
-        right: auto;
-        bottom: auto;
-        transform: translate(-50%, -50%);
-        width: calc(100vw - 24px);
-        max-width: 440px;
-        height: min(560px, calc(100dvh - 32px));
-        max-height: calc(100dvh - 24px);
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        transform: none;
+        width: 100%;
+        max-width: none;
+        height: 100dvh;
+        max-height: 100dvh;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
         animation: none;
+      }
+      .fcw-header {
+        padding: max(12px, env(safe-area-inset-top)) 14px 12px;
+      }
+      .fcw-expand-btn,
+      .fcw-status-extra {
+        display: none;
+      }
+      .fcw-input-wrap {
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
       }
     }
   `],

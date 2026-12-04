@@ -105,6 +105,7 @@
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   flex: 1;
+  min-height: 0;
 }
 
 .modal-body::-webkit-scrollbar {
@@ -203,18 +204,27 @@
 
 /* ─── RESPONSIVE ─── */
 @media (max-width: 640px) {
+  .modal-backdrop {
+    padding: 0;
+    align-items: stretch;
+  }
   .modal-dialog {
-    max-height: 96vh;
-    border-radius: 8px;
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
   }
   .modal-header {
-    padding: 18px 52px 14px 18px;
+    padding: max(16px, env(safe-area-inset-top)) 52px 14px 18px;
   }
   .modal-close-btn {
-    top: 14px;
+    top: max(14px, env(safe-area-inset-top));
     right: 14px;
   }
   .modal-body {
-    padding: 16px 18px 20px;
+    padding: 16px 18px max(24px, env(safe-area-inset-bottom));
   }
 }
