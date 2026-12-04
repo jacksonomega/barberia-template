@@ -24,9 +24,11 @@
     <!-- Grayscale High-Contrast Visual Banner -->
     <div class="kd-hero__banner" appScrollReveal revealAnimation="fade-in" [revealDelay]="120">
       <img
-        [src]="wc().hero_image_url || '/imagenes-barberia/portada.jpg'"
+        [src]="wc().hero_image_url || '/imagenes-barberia/portada.webp'"
         [alt]="b().fullName + ' - ' + b().tagline"
         class="kd-hero__media"
+        fetchpriority="high"
+        decoding="sync"
       />
       <div class="kd-hero__banner-overlay">
         <div class="kd-hero__banner-caption">
@@ -66,13 +68,13 @@
   <div class="kd-container">
     <div class="kd-gallery-trio__grid">
       <figure class="kd-gallery-trio__item kd-gallery-trio__item--left" appScrollReveal revealAnimation="clip-down" [revealDelay]="0">
-        <img src="/imagenes-barberia/resultados.jpg" [alt]="b().fullName + ' corte de precisión'" loading="lazy" />
+        <img src="/imagenes-barberia/resultados.webp" [alt]="b().fullName + ' corte de precisión'" loading="lazy" decoding="async" />
       </figure>
       <figure class="kd-gallery-trio__item kd-gallery-trio__item--center" appScrollReveal revealAnimation="clip-up" [revealDelay]="100">
-        <img src="/imagenes-barberia/portada.jpg" [alt]="b().fullName + ' interior y estilo'" loading="lazy" />
+        <img src="/imagenes-barberia/portada.webp" [alt]="b().fullName + ' interior y estilo'" loading="lazy" decoding="async" />
       </figure>
       <figure class="kd-gallery-trio__item kd-gallery-trio__item--right" appScrollReveal revealAnimation="clip-down" [revealDelay]="200">
-        <img src="/imagenes-barberia/barberos-en-servicio.jpg" [alt]="b().fullName + ' maestría en barbería'" loading="lazy" />
+        <img src="/imagenes-barberia/barberos-en-servicio.webp" [alt]="b().fullName + ' maestría en barbería'" loading="lazy" decoding="async" />
       </figure>
     </div>
   </div>
@@ -126,13 +128,13 @@
   <div class="kd-container">
     <div class="kd-gallery-trio__grid">
       <figure class="kd-gallery-trio__item kd-gallery-trio__item--left" appScrollReveal revealAnimation="clip-down" [revealDelay]="0">
-        <img src="/imagenes-barberia/exterior-barberia.jpg" [alt]="b().fullName + ' fachada en Pelayos de la Presa'" loading="lazy" />
+        <img src="/imagenes-barberia/exterior-barberia.webp" [alt]="b().fullName + ' fachada en Pelayos de la Presa'" loading="lazy" decoding="async" />
       </figure>
       <figure class="kd-gallery-trio__item kd-gallery-trio__item--center" appScrollReveal revealAnimation="clip-up" [revealDelay]="100">
-        <img src="/imagenes-barberia/barberos-en-servicio.jpg" [alt]="b().fullName + ' detalle y acabado'" loading="lazy" />
+        <img src="/imagenes-barberia/barberos-en-servicio.webp" [alt]="b().fullName + ' detalle y acabado'" loading="lazy" decoding="async" />
       </figure>
       <figure class="kd-gallery-trio__item kd-gallery-trio__item--right" appScrollReveal revealAnimation="clip-down" [revealDelay]="200">
-        <img src="/imagenes-barberia/resultados.jpg" [alt]="b().fullName + ' ambiente exclusivo'" loading="lazy" />
+        <img src="/imagenes-barberia/resultados.webp" [alt]="b().fullName + ' ambiente exclusivo'" loading="lazy" decoding="async" />
       </figure>
     </div>
   </div>
@@ -186,9 +188,10 @@
         <div class="kd-video-frame">
           <div class="kd-video-responsive">
             <img
-              src="/imagenes-barberia/portada.jpg"
+              src="/imagenes-barberia/portada.webp"
               [alt]="b().fullName + ' interior del estudio en Pelayos de la Presa'"
               loading="lazy"
+              decoding="async"
             />
           </div>
         </div>
@@ -269,10 +272,10 @@
   <div class="kd-container">
     <div class="kd-gallery-duo__grid">
       <figure class="kd-gallery-duo__item kd-gallery-duo__item--small" appScrollReveal revealAnimation="clip-down" [revealDelay]="0">
-        <img class="kd-contain" src="/imagenes-barberia/precios.jpg" [alt]="'Lista de precios de ' + b().fullName" loading="lazy" />
+        <img class="kd-contain" src="/imagenes-barberia/precios.webp" [alt]="'Lista de precios de ' + b().fullName" loading="lazy" decoding="async" />
       </figure>
       <figure class="kd-gallery-duo__item kd-gallery-duo__item--large" appScrollReveal revealAnimation="clip-up" [revealDelay]="200">
-        <img src="/imagenes-barberia/portada.jpg" [alt]="b().fullName + ' precisión en cada detalle'" loading="lazy" />
+        <img src="/imagenes-barberia/portada.webp" [alt]="b().fullName + ' precisión en cada detalle'" loading="lazy" decoding="async" />
       </figure>
     </div>
   </div>

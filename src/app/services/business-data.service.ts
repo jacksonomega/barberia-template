@@ -158,7 +158,7 @@ export class BusinessDataService {
     const mappedBarbers = this.apiEmployees().map((emp, idx) => ({
       name: `${emp.first_name || ''} ${emp.last_name || ''}`.trim() || 'Barbero Especialista',
       role: 'Barbero Especialista',
-      img: emp.avatar || (idx === 0 ? '/barber-carlos.png' : '/barber-miguel.png'),
+      img: emp.avatar || (idx === 0 ? '/barber-carlos.webp' : '/barber-miguel.webp'),
       specialties: emp.services?.length ? emp.services.map((sv) => sv.name) : ['Degradado a Navaja', 'Fade a Cero', 'Formar Barba'],
       instagram: igHandle,
     }));
@@ -224,7 +224,7 @@ export class BusinessDataService {
         {
           name: 'Jackson Almeida Echevarría',
           role: 'Barbero Especialista',
-          img: '/barber-carlos.png',
+          img: '/barber-carlos.webp',
           specialties: ['Degradado a Navaja', 'Fade a Cero', 'Formar Barba'],
           instagram: igHandle,
         },

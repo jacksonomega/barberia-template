@@ -13,7 +13,7 @@ import { ScrollRevealDirective } from '../../animations/scroll-reveal.directive'
       [revealDelay]="animationDelay"
     >
       <div class="kd-team-card__img-wrap">
-        <img [src]="imageSrc || '/barber-carlos.png'" [alt]="name" class="kd-team-card__img" loading="lazy">
+        <img [src]="imageSrc || '/barber-carlos.webp'" [alt]="name" class="kd-team-card__img" loading="lazy" decoding="async">
       </div>
       <div class="kd-team-card__body" appScrollReveal revealAnimation="slide-up" [revealDelay]="animationDelay + 120">
         <div class="kd-team-card__header">

@@ -1,5 +1,5 @@
-import { Component, EventEmitter, HostListener, Input, Output, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, EventEmitter, HostListener, Input, OnDestroy, Output, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { BookingFormComponent } from '../booking-form/booking-form.component';
 import { AppointmentBooking } from '../../models/appointment.model';
 import { BusinessDataService } from '../../../services/business-data.service';
@@ -21,17 +21,21 @@ export interface DirectBookingSuccessState {
   templateUrl: './quick-booking-modal.component.html',
   styleUrl: './quick-booking-modal.component.css',
 })
-export class QuickBookingModalComponent {
+export class QuickBookingModalComponent implements OnDestroy {
   readonly businessService = inject(BusinessDataService);
   readonly employeeService = inject(EmployeeService);
   readonly bookingService = inject(BookingService);
+  private readonly platformId = inject(PLATFORM_ID);
   readonly business = this.businessService.business;
 
   private readonly _isOpen = signal(false);
+  private previousBodyOverflow: string | null = null;
 
   @Input()
   set isOpen(value: boolean) {
-    this._isOpen.set(Boolean(value));
+    const open = Boolean(value);
+    this._isOpen.set(open);
+    this.syncBodyScrollLock(open);
   }
   get isOpen(): boolean {
     return this._isOpen();
@@ -153,6 +157,24 @@ export class QuickBookingModalComponent {
     this.directSuccess.set(null);
     this.submitError.set('');
     this.submitting.set(false);
+    this.syncBodyScrollLock(false);
     this.closeModal.emit();
+  }
+
+  ngOnDestroy() {
+    this.syncBodyScrollLock(false);
+  }
+
+  private syncBodyScrollLock(open: boolean) {
+    if (!isPlatformBrowser(this.platformId) || typeof document === 'undefined') return;
+    if (open) {
+      if (this.previousBodyOverflow === null) {
+        this.previousBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+      }
+    } else if (this.previousBodyOverflow !== null) {
+      document.body.style.overflow = this.previousBodyOverflow;
+      this.previousBodyOverflow = null;
+    }
   }
 }

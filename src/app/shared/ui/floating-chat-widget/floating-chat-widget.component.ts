@@ -51,6 +51,7 @@ interface WidgetMessage {
 
     <!-- Cajón flotante del asistente IA -->
     @if (isOpen) {
+      <div class="fcw-mobile-backdrop" (click)="closeDrawer()" aria-hidden="true"></div>
       <aside
         class="fcw-drawer"
         id="floating-chat-drawer"
@@ -266,7 +267,12 @@ interface WidgetMessage {
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      overscroll-behavior: contain;
       animation: fcwSlideUp 0.2s ease-out;
+    }
+
+    .fcw-mobile-backdrop {
+      display: none;
     }
 
     @keyframes fcwSlideUp {
@@ -352,6 +358,9 @@ interface WidgetMessage {
     .fcw-messages {
       flex: 1;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
       padding: 14px;
       display: flex;
       flex-direction: column;
@@ -550,11 +559,28 @@ interface WidgetMessage {
         right: 18px;
         padding: 9px 15px;
       }
+      .fcw-mobile-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 955;
+        background: rgba(5, 5, 7, 0.78);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        overscroll-behavior: contain;
+        touch-action: none;
+      }
       .fcw-drawer {
-        right: 12px;
-        bottom: 12px;
+        top: 50%;
+        left: 50%;
+        right: auto;
+        bottom: auto;
+        transform: translate(-50%, -50%);
         width: calc(100vw - 24px);
-        height: min(520px, calc(100dvh - 88px));
+        max-width: 440px;
+        height: min(560px, calc(100dvh - 32px));
+        max-height: calc(100dvh - 24px);
+        animation: none;
       }
     }
   `],
@@ -569,9 +595,13 @@ export class FloatingChatWidgetComponent implements AfterViewChecked, OnDestroy 
 
   private readonly _isOpen = signal(false);
 
+  private previousBodyOverflow: string | null = null;
+
   @Input()
   set isOpen(value: boolean) {
-    this._isOpen.set(Boolean(value));
+    const open = Boolean(value);
+    this._isOpen.set(open);
+    this.syncBodyScrollLock(open);
   }
   get isOpen(): boolean {
     return this._isOpen();
@@ -644,6 +674,20 @@ export class FloatingChatWidgetComponent implements AfterViewChecked, OnDestroy 
     if (this.cooldownTimer) {
       clearInterval(this.cooldownTimer);
       this.cooldownTimer = null;
+    }
+    this.syncBodyScrollLock(false);
+  }
+
+  private syncBodyScrollLock(open: boolean) {
+    if (!isPlatformBrowser(this.platformId) || typeof document === 'undefined') return;
+    if (open && window.innerWidth <= 640) {
+      if (this.previousBodyOverflow === null) {
+        this.previousBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+      }
+    } else if (this.previousBodyOverflow !== null) {
+      document.body.style.overflow = this.previousBodyOverflow;
+      this.previousBodyOverflow = null;
     }
   }
 
