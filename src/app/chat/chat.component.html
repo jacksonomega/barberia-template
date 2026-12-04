@@ -206,20 +206,20 @@
     <!-- Input Area -->
     <div class="chat-input-area">
       @if (rateLimitMessage() || cooldownSeconds() > 0 || conversationLimitReached()) {
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;padding:8px 12px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.3);color:#fbbf24;font-size:0.78rem;">
+        <div class="chat-rate-banner">
           <span>
             {{ rateLimitMessage() || ('Espera ' + cooldownSeconds() + 's antes de enviar otro mensaje...') }}
           </span>
           @if (conversationLimitReached()) {
             <button
               type="button"
+              class="chat-rate-reset-btn"
               (click)="startNewConversation()"
-              style="padding:4px 10px;border-radius:8px;border:1px solid rgba(245,158,11,0.45);background:rgba(245,158,11,0.18);color:#fde68a;font-weight:600;cursor:pointer;white-space:nowrap;"
             >
               Nueva conversación
             </button>
           } @else if (cooldownSeconds() > 0) {
-            <span style="font-weight:700;white-space:nowrap;">{{ cooldownSeconds() }}s</span>
+            <span class="chat-rate-cooldown">{{ cooldownSeconds() }}s</span>
           }
         </div>
       }

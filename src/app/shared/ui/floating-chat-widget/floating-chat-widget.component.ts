@@ -41,11 +41,11 @@ interface WidgetMessage {
         aria-label="Abrir asistente de dudas"
         (click)="openDrawer()"
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
         </svg>
-        <span class="fcw-fab__label">¿Dudas? Asistente IA</span>
+        <span class="fcw-fab__label">Asistente IA</span>
       </button>
     }
 
@@ -68,14 +68,14 @@ interface WidgetMessage {
             </div>
             <div>
               <p class="fcw-title">{{ b().chatAssistantName }}</p>
-              <p class="fcw-status"><span class="fcw-dot"></span> En línea · Resuelve tus dudas</p>
+              <p class="fcw-status"><span class="fcw-dot"></span> En línea · Respuesta inmediata</p>
             </div>
           </div>
 
           <div class="fcw-header__actions">
             <button
               type="button"
-              class="fcw-book-pill"
+              class="kd-ui-btn kd-ui-btn--accent-outline kd-ui-btn--sm"
               (click)="triggerBooking()"
               id="fcw-book-btn"
             >
@@ -83,7 +83,7 @@ interface WidgetMessage {
             </button>
             <a
               [routerLink]="['/chat']"
-              class="fcw-icon-btn"
+              class="kd-ui-icon-btn"
               title="Abrir chat en pantalla completa"
               aria-label="Abrir chat en pantalla completa"
             >
@@ -97,7 +97,7 @@ interface WidgetMessage {
             </a>
             <button
               type="button"
-              class="fcw-icon-btn"
+              class="kd-ui-icon-btn"
               (click)="closeDrawer()"
               aria-label="Cerrar asistente"
               id="fcw-close-btn"
@@ -121,7 +121,7 @@ interface WidgetMessage {
                   <div class="fcw-confirm-row">
                     <button
                       type="button"
-                      class="fcw-confirm-btn accept"
+                      class="kd-ui-btn kd-ui-btn--primary kd-ui-btn--sm"
                       (click)="handleConfirmation(msg, 'Aceptar')"
                       [disabled]="isTyping()"
                     >
@@ -129,7 +129,7 @@ interface WidgetMessage {
                     </button>
                     <button
                       type="button"
-                      class="fcw-confirm-btn reject"
+                      class="kd-ui-btn kd-ui-btn--outline kd-ui-btn--sm"
                       (click)="handleConfirmation(msg, 'Rechazar')"
                       [disabled]="isTyping()"
                     >
@@ -226,28 +226,29 @@ interface WidgetMessage {
 
     .fcw-fab {
       position: fixed;
-      bottom: 28px;
-      right: 28px;
+      bottom: 24px;
+      right: 24px;
       z-index: 950;
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      padding: 13px 20px;
-      border-radius: 999px;
-      background: var(--bg-card, #121216);
+      gap: 9px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      background: var(--bg-base, #0B0B0D);
       color: #FFFFFF;
-      font-family: var(--font-body);
-      font-weight: 700;
-      font-size: 0.88rem;
-      border: 1px solid var(--red);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 0.92rem;
+      letter-spacing: -0.015em;
+      border: 1px solid var(--accent, #E8262B);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
       cursor: pointer;
-      transition: transform 0.2s ease, background-color 0.2s ease;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
 
     .fcw-fab:hover {
-      transform: translateY(-2px);
-      background: var(--red);
+      background: var(--accent, #E8262B);
+      color: var(--accent-ink, #FFFFFF);
     }
 
     .fcw-drawer {
@@ -257,19 +258,20 @@ interface WidgetMessage {
       z-index: 960;
       width: min(400px, calc(100vw - 24px));
       height: min(560px, calc(100dvh - 108px));
-      background: #0E0E12;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 18px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      background: var(--bg-base, #0B0B0D);
+      border: 1px solid var(--line-default, rgba(255, 255, 255, 0.14));
+      border-top: 2px solid var(--accent, #E8262B);
+      border-radius: 8px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      animation: fcwSlideUp 0.22s ease-out;
+      animation: fcwSlideUp 0.2s ease-out;
     }
 
     @keyframes fcwSlideUp {
-      from { opacity: 0; transform: translateY(14px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .fcw-header {
@@ -277,9 +279,9 @@ interface WidgetMessage {
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 14px 16px;
-      background: #141418;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 12px 14px;
+      background: var(--bg-card, #121216);
+      border-bottom: 1px solid var(--line-subtle, rgba(255, 255, 255, 0.08));
     }
 
     .fcw-header__info {
@@ -290,11 +292,12 @@ interface WidgetMessage {
     }
 
     .fcw-avatar {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: var(--red);
-      color: #FFFFFF;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line-default, rgba(255, 255, 255, 0.14));
+      color: var(--accent, #E8262B);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -303,7 +306,8 @@ interface WidgetMessage {
 
     .fcw-title {
       margin: 0;
-      font-size: 0.88rem;
+      font-family: var(--font-display);
+      font-size: 0.92rem;
       font-weight: 700;
       color: #FFFFFF;
       white-space: nowrap;
@@ -314,7 +318,7 @@ interface WidgetMessage {
     .fcw-status {
       margin: 2px 0 0;
       font-size: 0.7rem;
-      color: var(--text-secondary, #A1A1AA);
+      color: var(--text-muted, #9A9AA2);
       display: flex;
       align-items: center;
       gap: 5px;
@@ -324,7 +328,7 @@ interface WidgetMessage {
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #4ADE80;
+      background: #22C55E;
     }
 
     .fcw-header__actions {
@@ -332,40 +336,6 @@ interface WidgetMessage {
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
-    }
-
-    .fcw-book-pill {
-      padding: 5px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--red);
-      background: rgba(232, 38, 43, 0.14);
-      color: #FFFFFF;
-      font-size: 0.72rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .fcw-book-pill:hover {
-      background: var(--red);
-    }
-
-    .fcw-icon-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(255, 255, 255, 0.05);
-      color: #D4D4D8;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      text-decoration: none;
-    }
-
-    .fcw-icon-btn:hover {
-      color: #FFFFFF;
-      border-color: var(--red);
     }
 
     .fcw-messages {
@@ -377,6 +347,15 @@ interface WidgetMessage {
       gap: 10px;
     }
 
+    .fcw-messages::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .fcw-messages::-webkit-scrollbar-thumb {
+      background: #2A2A30;
+      border-radius: 0;
+    }
+
     .fcw-row { display: flex; }
     .fcw-row.user { justify-content: flex-end; }
     .fcw-row.bot { justify-content: flex-start; }
@@ -384,19 +363,20 @@ interface WidgetMessage {
     .fcw-bubble {
       max-width: 85%;
       padding: 10px 13px;
-      border-radius: 14px;
-      font-size: 0.82rem;
-      line-height: 1.45;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      line-height: 1.48;
     }
 
     .fcw-bubble.bot {
-      background: #17171C;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      color: #E4E4E7;
+      background: var(--bg-card, #121216);
+      border: 1px solid var(--line-subtle, rgba(255, 255, 255, 0.08));
+      color: var(--text-secondary, #D4D4D8);
     }
 
     .fcw-bubble.user {
-      background: var(--red);
+      background: var(--accent-tint, rgba(232, 38, 43, 0.1));
+      border: 1px solid var(--accent-border, rgba(232, 38, 43, 0.45));
       color: #FFFFFF;
     }
 
@@ -404,30 +384,16 @@ interface WidgetMessage {
       display: block;
       margin-top: 4px;
       font-size: 0.64rem;
-      opacity: 0.65;
+      color: var(--text-muted, #9A9AA2);
       text-align: right;
+      font-variant-numeric: tabular-nums;
     }
 
     .fcw-confirm-row {
       display: flex;
       gap: 8px;
       margin-top: 8px;
-    }
-
-    .fcw-confirm-btn {
-      padding: 5px 12px;
-      border-radius: 8px;
-      font-size: 0.74rem;
-      font-weight: 700;
-      cursor: pointer;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(255, 255, 255, 0.06);
-      color: #FFFFFF;
-    }
-
-    .fcw-confirm-btn.accept {
-      background: #16A34A;
-      border-color: #16A34A;
+      flex-wrap: wrap;
     }
 
     .fcw-typing {
@@ -440,7 +406,7 @@ interface WidgetMessage {
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #A1A1AA;
+      background: var(--text-muted, #9A9AA2);
       animation: fcwDot 1.2s infinite ease-in-out;
     }
     .fcw-typing span:nth-child(2) { animation-delay: 0.2s; }
@@ -456,36 +422,39 @@ interface WidgetMessage {
       gap: 6px;
       padding: 8px 12px;
       overflow-x: auto;
-      border-top: 1px solid rgba(255, 255, 255, 0.07);
-      background: #111115;
+      border-top: 1px solid var(--line-subtle, rgba(255, 255, 255, 0.08));
+      background: var(--bg-base, #0B0B0D);
     }
 
     .fcw-chip {
       white-space: nowrap;
       padding: 5px 10px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.04);
-      color: #E4E4E7;
+      border-radius: 6px;
+      border: 1px solid var(--line-default, rgba(255, 255, 255, 0.14));
+      background: var(--bg-card, #121216);
+      color: var(--text-secondary, #D4D4D8);
       font-size: 0.72rem;
+      font-weight: 500;
       cursor: pointer;
+      transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
     }
 
     .fcw-chip:hover:not(:disabled) {
-      border-color: var(--red);
+      border-color: var(--accent, #E8262B);
       color: #FFFFFF;
     }
 
     .fcw-chip.confirm {
-      background: #16A34A;
-      border-color: #16A34A;
-      color: #FFFFFF;
+      background: var(--accent, #E8262B);
+      border-color: var(--accent, #E8262B);
+      color: var(--accent-ink, #FFFFFF);
+      font-weight: 600;
     }
 
     .fcw-input-wrap {
       padding: 10px 12px 12px;
-      background: #141418;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--bg-card, #121216);
+      border-top: 1px solid var(--line-subtle, rgba(255, 255, 255, 0.08));
     }
 
     .fcw-rate-banner {
@@ -495,9 +464,9 @@ interface WidgetMessage {
       gap: 8px;
       margin-bottom: 8px;
       padding: 6px 10px;
-      border-radius: 8px;
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.32);
       color: #FBBF24;
       font-size: 0.72rem;
     }
@@ -506,10 +475,10 @@ interface WidgetMessage {
       padding: 3px 8px;
       border-radius: 6px;
       border: 1px solid rgba(245, 158, 11, 0.45);
-      background: rgba(245, 158, 11, 0.18);
+      background: rgba(245, 158, 11, 0.16);
       color: #FDE68A;
       font-size: 0.7rem;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
     }
 
@@ -521,35 +490,46 @@ interface WidgetMessage {
 
     .fcw-input {
       flex: 1;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      background: #0B0B0D;
+      padding: 9px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--line-default, rgba(255, 255, 255, 0.14));
+      background: var(--bg-base, #0B0B0D);
       color: #FFFFFF;
       font-size: 0.84rem;
       outline: none;
+      transition: border-color 0.18s ease;
     }
 
     .fcw-input:focus {
-      border-color: var(--red);
+      border-color: var(--accent, #E8262B);
+    }
+
+    .fcw-input::placeholder {
+      color: var(--text-muted, #9A9AA2);
     }
 
     .fcw-send {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      border: none;
-      background: var(--red);
-      color: #FFFFFF;
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      border: 1px solid var(--accent, #E8262B);
+      background: var(--accent, #E8262B);
+      color: var(--accent-ink, #FFFFFF);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .fcw-send:hover:not(:disabled) {
+      background: var(--red-dark, #B81C20);
+      border-color: var(--red-dark, #B81C20);
     }
 
     .fcw-send:disabled {
-      opacity: 0.45;
+      opacity: 0.38;
       cursor: not-allowed;
     }
 
@@ -557,7 +537,7 @@ interface WidgetMessage {
       .fcw-fab {
         bottom: 18px;
         right: 18px;
-        padding: 12px 16px;
+        padding: 9px 15px;
       }
       .fcw-drawer {
         right: 12px;

@@ -167,7 +167,7 @@
             <div class="barber-info">
               <p class="barber-name">{{ emp.first_name }} {{ emp.last_name }}</p>
               <p class="barber-desc">
-                {{ emp.services.length > 0 ? emp.services.length + ' servicios' : 'Barbero oficial' }}
+                {{ emp.services.length === 1 ? '1 servicio' : (emp.services.length > 1 ? emp.services.length + ' servicios' : 'Barbero oficial') }}
               </p>
             </div>
             <div class="check-dot"></div>
@@ -260,13 +260,13 @@
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn-cancel" (click)="cancel.emit()">
+        <button type="button" class="kd-ui-btn kd-ui-btn--outline btn-cancel" (click)="cancel.emit()">
           Cancelar
         </button>
-        <button type="button" class="btn-submit" [disabled]="!canProceedStep1()" (click)="nextStep()" id="step1-next-btn">
+        <button type="button" class="kd-ui-btn kd-ui-btn--primary btn-submit" [disabled]="!canProceedStep1()" (click)="nextStep()" id="step1-next-btn">
           <span>Elegir Fecha y Hora</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="5" y1="12" x2="19" y2="12"></line>
             <polyline points="12 5 19 12 12 19"></polyline>
           </svg>
@@ -387,13 +387,13 @@
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn-cancel" (click)="prevStep()" id="step2-back-btn">
+        <button type="button" class="kd-ui-btn kd-ui-btn--outline btn-cancel" (click)="prevStep()" id="step2-back-btn">
           ← Servicios
         </button>
-        <button type="button" class="btn-submit" [disabled]="!canProceedStep2()" (click)="nextStep()" id="step2-next-btn">
+        <button type="button" class="kd-ui-btn kd-ui-btn--primary btn-submit" [disabled]="!canProceedStep2()" (click)="nextStep()" id="step2-next-btn">
           <span>Continuar a tus datos</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="5" y1="12" x2="19" y2="12"></line>
             <polyline points="12 5 19 12 12 19"></polyline>
           </svg>
@@ -566,13 +566,13 @@
 
       <!-- ACCIONES DEL FORMULARIO -->
       <div class="form-actions">
-        <button type="button" class="btn-cancel" (click)="prevStep()" [disabled]="submitting" id="step3-back-btn">
+        <button type="button" class="kd-ui-btn kd-ui-btn--outline btn-cancel" (click)="prevStep()" [disabled]="submitting" id="step3-back-btn">
           ← Cambiar Hora
         </button>
-        <button type="submit" class="btn-submit" [disabled]="!isFormValid() || submitting" id="confirm-booking-btn">
+        <button type="submit" class="kd-ui-btn kd-ui-btn--primary btn-submit" [disabled]="!isFormValid() || submitting" id="confirm-booking-btn">
           <span>{{ submitting ? 'Registrando cita...' : 'Confirmar Cita' }}</span>
-          <svg *ngIf="!submitting" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg *ngIf="!submitting" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="5" y1="12" x2="19" y2="12"></line>
             <polyline points="12 5 19 12 12 19"></polyline>
           </svg>

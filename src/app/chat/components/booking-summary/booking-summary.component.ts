@@ -148,12 +148,12 @@ export interface PersonSummaryItem {
   `,
   styles: [`
     .summary-card {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(17, 17, 20, 0.95) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 12px;
-      padding: 14px 18px;
-      margin-top: 16px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      background: var(--bg-card, #121216);
+      border: 1px solid var(--line-default, rgba(255, 255, 255, 0.14));
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-top: 4px;
+      box-shadow: none;
     }
     .summary-header {
       display: flex;
@@ -161,16 +161,16 @@ export interface PersonSummaryItem {
       align-items: center;
       margin-bottom: 12px;
       padding-bottom: 8px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom: 1px solid var(--line-subtle, rgba(255, 255, 255, 0.08));
       gap: 8px;
       flex-wrap: wrap;
     }
     .summary-badge {
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
+      font-size: 0.7rem;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       font-weight: 700;
-      color: #FFFFFF;
+      color: var(--text-secondary, #D4D4D8);
     }
     .summary-total {
       display: flex;
@@ -179,13 +179,14 @@ export interface PersonSummaryItem {
     }
     .total-label {
       font-size: 0.75rem;
-      color: var(--text-secondary, #A09880);
+      color: var(--text-muted, #9A9AA2);
     }
     .total-price {
-      font-size: 1.15rem;
-      font-weight: 800;
+      font-size: 1.1rem;
+      font-weight: 700;
       color: #FFFFFF;
       font-family: var(--font-display, serif);
+      font-variant-numeric: tabular-nums;
     }
     .summary-grid {
       display: grid;
@@ -194,23 +195,24 @@ export interface PersonSummaryItem {
     }
     .confirmation-notice {
       margin-top: 12px;
-      padding: 9px 11px;
-      border-radius: 8px;
-      background: rgba(212, 168, 83, 0.08);
-      border: 1px solid rgba(212, 168, 83, 0.24);
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--line-subtle, rgba(255, 255, 255, 0.08));
+      border-left: 2px solid var(--accent, #E8262B);
       display: flex;
       align-items: flex-start;
       gap: 8px;
-      font-size: 0.74rem;
+      font-size: 0.75rem;
       line-height: 1.45;
-      color: #d4d4d8;
+      color: var(--text-secondary, #D4D4D8);
     }
     .confirmation-notice strong {
-      color: #e6c278;
+      color: #FFFFFF;
       font-weight: 600;
     }
     .notice-icon {
-      color: #d4a853;
+      color: var(--accent, #E8262B);
       display: inline-flex;
       flex-shrink: 0;
       margin-top: 2px;

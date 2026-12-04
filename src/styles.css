@@ -10,10 +10,16 @@
   --gold-light:      #FF4A4F;
   --gold-dark:       #B81C20;
   --accent:          #E8262B;
+  --accent-ink:      #FFFFFF;
+  --accent-tint:     color-mix(in srgb, var(--accent) 10%, #121216);
+  --accent-border:   color-mix(in srgb, var(--accent) 45%, transparent);
   --accent-muted:    #A8A8B0;
   --bg-base:         #0B0B0D;
   --bg-card:         #121216;
   --bg-surface:      #141418;
+  --line-subtle:     rgba(255, 255, 255, 0.08);
+  --line-default:    rgba(255, 255, 255, 0.14);
+  --line-strong:     rgba(255, 255, 255, 0.24);
   --text-primary:    #FFFFFF;
   --text-secondary:  #D4D4D8;
   --text-muted:      #9A9AA2;
@@ -21,10 +27,10 @@
   --border-subtle:   rgba(232, 38, 43, 0.35);
   --gradient-gold:   linear-gradient(90deg, #E8262B 0%, #B81C20 100%);
   --gradient-dark:   linear-gradient(180deg, #0B0B0D 0%, #111115 100%);
-  --shadow-gold:     0 8px 28px rgba(232, 38, 43, 0.35);
+  --shadow-gold:     none;
   --shadow-card:     0 10px 30px rgba(0, 0, 0, 0.45);
   --radius-card:     8px;
-  --radius-btn:      50px;
+  --radius-btn:      8px;
   --font-body:       'Roboto', 'Helvetica Neue', Arial, sans-serif;
   --font-display:    'Roboto Slab', Georgia, serif;
   --transition:      all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
@@ -126,3 +132,94 @@ img { display: block; max-width: 100%; }
 .animate-fade-up { animation: slideInUp 0.8s var(--anim-ease) both; }
 .animate-fade-in { animation: fadeIn 0.8s var(--anim-ease) both; }
 .animate-float   { animation: float 4s ease-in-out infinite; }
+
+/* ─── Shared Editorial Buttons (matches Navbar .kd-pill-btn & Hero .kd-pill-cta) ─── */
+.kd-ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 20px;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: none;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+  white-space: nowrap;
+}
+
+.kd-ui-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.kd-ui-btn--primary {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.kd-ui-btn--primary:hover:not(:disabled) {
+  background-color: var(--red-dark);
+  border-color: var(--red-dark);
+  color: var(--accent-ink);
+}
+
+.kd-ui-btn--outline {
+  background-color: transparent;
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+}
+
+.kd-ui-btn--outline:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #FFFFFF;
+}
+
+.kd-ui-btn--accent-outline {
+  background-color: var(--bg-base);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+.kd-ui-btn--accent-outline:hover:not(:disabled) {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.kd-ui-btn--sm {
+  padding: 7px 14px;
+  font-size: 0.8rem;
+  border-radius: 6px;
+}
+
+.kd-ui-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--line-default);
+  background-color: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.kd-ui-icon-btn:hover {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.35);
+  background-color: rgba(255, 255, 255, 0.05);
+}

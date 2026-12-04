@@ -9,12 +9,13 @@ import { CompanyWebConfig, DEFAULT_WEB_CONFIG, WebThemePreset } from '../shared/
 
 const THEME_PALETTES: Record<
   WebThemePreset,
-  { accent: string; dark: string; light: string; subtle: string; shadow: string }
+  { accent: string; dark: string; light: string; ink: string; subtle: string; shadow: string }
 > = {
   crimson: {
     accent: '#E8262B',
     dark: '#B81C20',
     light: '#FF4A4F',
+    ink: '#FFFFFF',
     subtle: 'rgba(232, 38, 43, 0.35)',
     shadow: '0 8px 28px rgba(232, 38, 43, 0.35)',
   },
@@ -22,6 +23,7 @@ const THEME_PALETTES: Record<
     accent: '#D4A853',
     dark: '#B08532',
     light: '#E8C57B',
+    ink: '#0B0B0D',
     subtle: 'rgba(212, 168, 83, 0.35)',
     shadow: '0 8px 28px rgba(212, 168, 83, 0.30)',
   },
@@ -29,6 +31,7 @@ const THEME_PALETTES: Record<
     accent: '#C87A4B',
     dark: '#9E5A31',
     light: '#DF9B72',
+    ink: '#FFFFFF',
     subtle: 'rgba(200, 122, 75, 0.35)',
     shadow: '0 8px 28px rgba(200, 122, 75, 0.30)',
   },
@@ -36,6 +39,7 @@ const THEME_PALETTES: Record<
     accent: '#10B981',
     dark: '#059669',
     light: '#34D399',
+    ink: '#0B0B0D',
     subtle: 'rgba(16, 185, 129, 0.35)',
     shadow: '0 8px 28px rgba(16, 185, 129, 0.30)',
   },
@@ -43,6 +47,7 @@ const THEME_PALETTES: Record<
     accent: '#E4E4E7',
     dark: '#A1A1AA',
     light: '#FFFFFF',
+    ink: '#0B0B0D',
     subtle: 'rgba(228, 228, 231, 0.28)',
     shadow: '0 8px 28px rgba(255, 255, 255, 0.16)',
   },
@@ -321,6 +326,7 @@ export class BusinessDataService {
         root.setProperty('--gold-light', preset.light);
         root.setProperty('--gold-dark', preset.dark);
         root.setProperty('--accent', preset.accent);
+        root.setProperty('--accent-ink', preset.ink);
         root.setProperty('--border', preset.accent);
         root.setProperty('--border-subtle', preset.subtle);
         root.setProperty('--gradient-gold', `linear-gradient(90deg, ${preset.accent} 0%, ${preset.dark} 100%)`);

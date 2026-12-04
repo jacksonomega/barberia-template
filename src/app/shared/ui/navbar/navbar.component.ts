@@ -237,8 +237,7 @@ import { NavLink } from '../../models';
 
     .kd-pill-btn:hover {
       background-color: var(--red);
-      color: #FFFFFF;
-      animation: kdHeartbeat 0.35s ease;
+      color: var(--accent-ink, #FFFFFF);
     }
 
     /* Expandable Boxed Nav Bar (Desktop scaleX from right, Kings Domain style) */
