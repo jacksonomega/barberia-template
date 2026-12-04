@@ -190,8 +190,13 @@ export interface PersonSummaryItem {
     }
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 16px;
+    }
+    @media (max-width: 480px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
     }
     .confirmation-notice {
       margin-top: 12px;

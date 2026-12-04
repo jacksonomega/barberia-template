@@ -61,6 +61,7 @@
 }
 
 .kd-pill-cta--outline {
+  color: #FFFFFF;
   background-color: transparent;
   border-color: rgba(255, 255, 255, 0.7);
   box-shadow: none;

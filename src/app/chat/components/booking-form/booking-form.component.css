@@ -431,7 +431,9 @@
 /* ─── ACTIONS ─── */
 .form-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 4px;
   padding-top: 16px;
@@ -445,6 +447,25 @@
   .services-grid,
   .barbers-grid {
     grid-template-columns: 1fr;
+  }
+  .date-extra-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .date-extra-row .service-section-hint {
+    max-width: none !important;
+    align-self: flex-start !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .form-actions .kd-ui-btn {
+    width: 100%;
+    justify-content: center;
   }
 }
 
