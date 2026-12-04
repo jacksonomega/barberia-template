@@ -119,7 +119,7 @@ export class BusinessDataService {
     const cleanPhoneNumeric = rawPhone.startsWith('34') ? rawPhone : `34${rawPhone}`;
     const whatsappUrl = `https://wa.me/${cleanPhoneNumeric}?text=${encodeURIComponent('Hola ' + fullName + ', quiero reservar una cita')}`;
     const googleMapsUrl = c.google_maps_url || 'https://maps.app.goo.gl/f4jM1hR9sZawkeFe8';
-    const googleMapsIframeUrl = `https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed`;
+    const googleMapsIframeUrl = this.buildGoogleMapsEmbedUrl(fullName, address, googleMapsUrl);
 
     const cityOrArea = this.extractCityFromAddress(address);
 
@@ -328,6 +328,58 @@ export class BusinessDataService {
         root.setProperty('--card-border', preset.accent);
       });
     }
+  }
+
+  private buildGoogleMapsEmbedUrl(
+    businessName: string,
+    address: string,
+    googleMapsUrl?: string,
+  ): string {
+    const cleanAddress = (address || '')
+      .replace(/\b(?:LC|LOC|LOCAL|PISO|PTA|PUERTA|ESC|ESCALERA)\s*\.?\s*[A-Z0-9-]+\b/gi, '')
+      .replace(/\s*,\s*,+/g, ', ')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/\s+,/g, ',')
+      .replace(/^,\s*|,\s*$/g, '')
+      .trim();
+
+    let placeTitle = (businessName || '').trim();
+    const rawMapsUrl = (googleMapsUrl || '').trim();
+
+    if (rawMapsUrl) {
+      const placeMatch = /\/maps\/place\/([^/?#]+)/i.exec(rawMapsUrl);
+      if (placeMatch?.[1]) {
+        try {
+          const decoded = decodeURIComponent(placeMatch[1].replace(/\+/g, ' ')).trim();
+          if (decoded) {
+            placeTitle = decoded;
+          }
+        } catch {
+          // conservar el nombre del negocio si la URL no decodifica cleanly
+        }
+      }
+    }
+
+    let query = '';
+    if (placeTitle && cleanAddress) {
+      query = cleanAddress.toLowerCase().startsWith(placeTitle.toLowerCase())
+        ? cleanAddress
+        : `${placeTitle}, ${cleanAddress}`;
+    } else if (rawMapsUrl) {
+      const coordMatch =
+        /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/.exec(rawMapsUrl) ||
+        /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/.exec(rawMapsUrl) ||
+        /[?&]q=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/.exec(rawMapsUrl);
+      if (coordMatch) {
+        query = `${coordMatch[1]},${coordMatch[2]}`;
+      }
+    }
+
+    if (!query) {
+      query = cleanAddress || address || placeTitle;
+    }
+
+    return `https://maps.google.com/maps?q=${encodeURIComponent(query)}&hl=es&z=17&output=embed`;
   }
 
   private extractCityFromAddress(address: string): string {

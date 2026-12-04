@@ -1,7 +1,7 @@
 import { Injectable, inject, signal, computed, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, shareReplay, tap, catchError } from 'rxjs';
+import { Observable, of, shareReplay, tap, catchError, timeout } from 'rxjs';
 import { Employee } from '../shared/models/employee.model';
 
 @Injectable({
@@ -63,10 +63,7 @@ export class EmployeeService {
   private inFlightRequest$: Observable<Employee[]> | null = null;
 
   constructor() {
-    // En el navegador siempre solicitamos datos frescos en segundo plano para reflejar cambios inmediatos del panel
-    if (this.isBrowser) {
-      this.loadEmployees(true).subscribe();
-    } else if (!this._loaded() && !this._loading()) {
+    if (!this._loaded() && !this._loading()) {
       this.loadEmployees().subscribe();
     }
   }
@@ -88,6 +85,7 @@ export class EmployeeService {
     this._error.set(null);
 
     this.inFlightRequest$ = this.http.get<Employee[]>(this.apiUrl).pipe(
+      timeout(4000),
       tap({
         next: (data) => {
           this._apiEmployees.set(data ?? []);
@@ -103,6 +101,8 @@ export class EmployeeService {
         },
       }),
       catchError(() => {
+        this._loading.set(false);
+        this.inFlightRequest$ = null;
         return of([] as Employee[]);
       }),
       shareReplay(1)

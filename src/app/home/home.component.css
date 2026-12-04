@@ -1043,7 +1043,7 @@
 }
 
 .kd-map-wrap:hover iframe {
-  filter: grayscale(20%);
+  filter: contrast(1.06) saturate(1.1);
 }
 
 /* ══════════════════════════════════════════

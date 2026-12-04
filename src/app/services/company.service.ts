@@ -1,7 +1,7 @@
 import { Injectable, inject, signal, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, shareReplay, tap, catchError } from 'rxjs';
+import { Observable, of, shareReplay, tap, catchError, timeout } from 'rxjs';
 import { CompanyData, DEFAULT_COMPANY_DATA } from '../shared/models';
 
 @Injectable({
@@ -29,10 +29,7 @@ export class CompanyService {
   private inFlightRequest$: Observable<CompanyData> | null = null;
 
   constructor() {
-    // En el navegador siempre solicitamos datos frescos en segundo plano para reflejar cambios inmediatos del panel
-    if (this.isBrowser) {
-      this.loadCompany(true).subscribe();
-    } else if (!this._loaded() && !this._loading()) {
+    if (!this._loaded() && !this._loading()) {
       this.loadCompany().subscribe();
     }
   }
@@ -54,6 +51,7 @@ export class CompanyService {
     this._error.set(null);
 
     this.inFlightRequest$ = this.http.get<CompanyData>(this.apiUrl).pipe(
+      timeout(4000),
       tap({
         next: (data) => {
           if (data && data.name) {
@@ -71,7 +69,9 @@ export class CompanyService {
         },
       }),
       catchError(() => {
-        // Fallback seguro a los datos predeterminados en caso de desconexión
+        this._loading.set(false);
+        this.inFlightRequest$ = null;
+        // Fallback seguro a los datos predeterminados en caso de desconexión o timeout
         return of(this._company());
       }),
       shareReplay(1)

@@ -10,7 +10,7 @@ import { provideHttpClient, withFetch } from '@angular/common/http';
 import { provideClientHydration, withEventReplay, withNoHttpTransferCache } from '@angular/platform-browser';
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of, catchError, timeout } from 'rxjs';
 
 import { routes } from './app.routes';
 import { CompanyService } from './services/company.service';
@@ -27,7 +27,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(withFetch()),
-    provideClientHydration(withEventReplay(), withNoHttpTransferCache()),
+    provideClientHydration(withEventReplay()),
     provideAppInitializer(() => {
       const companyService = inject(CompanyService);
       const employeeService = inject(EmployeeService);
@@ -36,7 +36,10 @@ export const appConfig: ApplicationConfig = {
         companyService.loadCompany(),
         employeeService.loadEmployees(),
         barberServicesService.loadServices(),
-      ]);
+      ]).pipe(
+        timeout(3500),
+        catchError(() => of(null)),
+      );
     }),
   ],
 };

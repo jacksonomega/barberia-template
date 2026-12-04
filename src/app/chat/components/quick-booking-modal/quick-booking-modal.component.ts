@@ -27,7 +27,16 @@ export class QuickBookingModalComponent {
   readonly bookingService = inject(BookingService);
   readonly business = this.businessService.business;
 
-  @Input() isOpen = false;
+  private readonly _isOpen = signal(false);
+
+  @Input()
+  set isOpen(value: boolean) {
+    this._isOpen.set(Boolean(value));
+  }
+  get isOpen(): boolean {
+    return this._isOpen();
+  }
+
   @Input() directBooking = false;
   @Input() preselectedServiceName: string | null = null;
   @Output() closeModal = new EventEmitter<void>();

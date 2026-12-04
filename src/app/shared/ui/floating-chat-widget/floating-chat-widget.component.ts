@@ -576,7 +576,16 @@ export class FloatingChatWidgetComponent implements AfterViewChecked, OnDestroy 
   private readonly platformId = inject(PLATFORM_ID);
   readonly b = this.businessService.business;
 
-  @Input() isOpen = false;
+  private readonly _isOpen = signal(false);
+
+  @Input()
+  set isOpen(value: boolean) {
+    this._isOpen.set(Boolean(value));
+  }
+  get isOpen(): boolean {
+    return this._isOpen();
+  }
+
   @Output() openChange = new EventEmitter<boolean>();
   @Output() openBooking = new EventEmitter<void>();
 

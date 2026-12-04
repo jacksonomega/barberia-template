@@ -1,7 +1,7 @@
 import { Injectable, inject, signal, computed, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of, shareReplay, tap, catchError } from 'rxjs';
+import { Observable, of, shareReplay, tap, catchError, timeout } from 'rxjs';
 import { PublicService } from '../shared/models/barber-service.model';
 
 export const DEFAULT_PUBLIC_SERVICES: PublicService[] = [
@@ -58,10 +58,7 @@ export class BarberServicesService {
   private inFlightRequest$: Observable<PublicService[]> | null = null;
 
   constructor() {
-    // En el navegador siempre solicitamos datos frescos en segundo plano para reflejar cambios inmediatos del panel
-    if (this.isBrowser) {
-      this.loadServices(true).subscribe();
-    } else if (!this._loaded() && !this._loading()) {
+    if (!this._loaded() && !this._loading()) {
       this.loadServices().subscribe();
     }
   }
@@ -82,6 +79,7 @@ export class BarberServicesService {
     this._error.set(null);
 
     this.inFlightRequest$ = this.http.get<PublicService[]>(this.apiUrl).pipe(
+      timeout(4000),
       tap({
         next: (data) => {
           this._apiServices.set(data ?? []);
@@ -97,6 +95,8 @@ export class BarberServicesService {
         },
       }),
       catchError(() => {
+        this._loading.set(false);
+        this.inFlightRequest$ = null;
         return of([] as PublicService[]);
       }),
       shareReplay(1)
