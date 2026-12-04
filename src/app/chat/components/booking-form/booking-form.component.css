@@ -802,3 +802,209 @@
   color: #FCA5A5;
 }
 
+/* ─── STEPPER 3 PASOS ─── */
+.booking-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+}
+
+.stepper-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted, #9A9AA2);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 8px;
+  transition: color 0.2s ease;
+}
+
+.stepper-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.stepper-item.active {
+  color: #FFFFFF;
+}
+
+.stepper-item.completed {
+  color: #86EFAC;
+}
+
+.stepper-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.stepper-item.active .stepper-num {
+  background: var(--red);
+  border-color: var(--red);
+  color: #FFFFFF;
+}
+
+.stepper-item.completed .stepper-num {
+  background: rgba(34, 197, 94, 0.18);
+  border-color: rgba(34, 197, 94, 0.5);
+  color: #4ADE80;
+}
+
+.stepper-line {
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.stepper-line.done {
+  background: rgba(34, 197, 94, 0.45);
+}
+
+.step-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.step-total-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #FFFFFF;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+/* ─── QUICK DATES & LIVE SLOTS ─── */
+.quick-dates-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.quick-date-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: var(--bg-surface, #141418);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-secondary, #D4D4D8);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.quick-date-chip:hover {
+  border-color: var(--red);
+}
+
+.quick-date-chip.active {
+  background: var(--red);
+  border-color: var(--red);
+  color: #FFFFFF;
+}
+
+.qd-top {
+  font-size: 0.66rem;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.qd-num {
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: var(--font-display, serif);
+}
+
+.qd-month {
+  font-size: 0.64rem;
+  opacity: 0.8;
+}
+
+.date-extra-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: #4ADE80;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4ADE80;
+}
+
+.slots-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.slot-group-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slot-period-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted, #9A9AA2);
+}
+
+.empty-slots-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+}
+
+@media (max-width: 540px) {
+  .quick-dates-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .stepper-label {
+    font-size: 0.7rem;
+  }
+}
+
+

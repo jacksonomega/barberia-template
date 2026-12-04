@@ -6,6 +6,8 @@
   [brandAccent]="b().brandAccent"
   [logoUrl]="wc().logo_url"
   [links]="navLinks()"
+  (ctaClick)="openBookingModal()"
+  (assistantClick)="openChatDrawer()"
 ></app-navbar>
 
 <!-- ══════════════════════════════════════════
@@ -32,9 +34,9 @@
           <h2 class="kd-hero__brand-line">{{ b().fullName }} — {{ b().tagline }}.</h2>
         </div>
         <div class="kd-hero__banner-cta">
-          <a routerLink="/chat" class="kd-pill-cta" id="hero-reservar-btn">
+          <button type="button" (click)="openBookingModal()" class="kd-pill-cta" id="hero-reservar-btn">
             Reservar Cita
-          </a>
+          </button>
           <a [href]="b().whatsappUrl" target="_blank" rel="noopener" class="kd-pill-cta kd-pill-cta--outline" id="hero-whatsapp-btn">
             WhatsApp Directo
           </a>
@@ -105,9 +107,9 @@
           <span>Atención especializada: Varones de cualquier edad (niños menores de 10, jóvenes y adultos)</span>
         </div>
         <div class="kd-editorial-actions">
-          <a routerLink="/chat" class="kd-pill-cta" id="about-book-btn">
+          <button type="button" (click)="openBookingModal()" class="kd-pill-cta" id="about-book-btn">
             Reservar Ahora
-          </a>
+          </button>
           <a (click)="scrollToSection('servicios')" class="kd-pill-cta kd-pill-cta--outline">
             Ver Servicios
           </a>
@@ -218,7 +220,7 @@
             </a>
           </li>
           <li class="kd-action-strip__item">
-            <a routerLink="/chat">
+            <a (click)="openChatDrawer()">
               <span>Asistente IA</span>
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M3 13L13 3M13 3H5M13 3V11"/>
@@ -237,9 +239,9 @@
           <a [href]="'tel:' + b().contactPhoneClean">{{ b().contactPhone }}</a>
         </p>
         <div class="kd-location-showcase__cta">
-          <a routerLink="/chat" class="kd-pill-cta" id="location-booking-btn">
+          <button type="button" (click)="openBookingModal()" class="kd-pill-cta" id="location-booking-btn">
             Reservar Ahora
-          </a>
+          </button>
           <a [href]="b().whatsappUrl" target="_blank" rel="noopener" class="kd-pill-cta kd-pill-cta--outline" id="location-whatsapp-btn">
             WhatsApp Directo
           </a>
@@ -336,9 +338,9 @@
               <div class="kd-accordion__col-7">
                 <p class="kd-accordion__desc">{{ svc.desc }}</p>
                 <div class="kd-accordion__actions">
-                  <a routerLink="/chat" class="kd-pill-cta">
+                  <button type="button" (click)="openBookingModal(svc.name)" class="kd-pill-cta">
                     Reservar Ahora
-                  </a>
+                  </button>
                   <a [href]="b().whatsappUrl" target="_blank" rel="noopener" class="kd-pill-cta kd-pill-cta--outline">
                     Consultar por WhatsApp
                   </a>
@@ -448,6 +450,67 @@
 </section>
 
 <!-- ══════════════════════════════════════════
+     SECTION 10B: "Dudas Frecuentes." (0-Token Instant Answers + Chat IA)
+══════════════════════════════════════════ -->
+<section class="kd-section" id="dudas">
+  <div class="kd-container">
+    <span class="kd-section-kicker">DUDAS FRECUENTES</span>
+    <h2 class="kd-display-title" appScrollReveal revealAnimation="slide-up">
+      Respuestas al Instante.
+    </h2>
+
+    <div class="kd-accordion" appScrollReveal revealAnimation="slide-up" [revealDelay]="80">
+      @for (faq of faqItems(); track faq.q; let i = $index) {
+        <div
+          class="kd-accordion__item"
+          [class.kd-accordion__item--active]="openFaqIndex() === i"
+          [id]="'faq-' + i"
+        >
+          <button
+            type="button"
+            class="kd-accordion__header"
+            (click)="toggleFaq(i)"
+            [attr.aria-expanded]="openFaqIndex() === i"
+          >
+            <span class="kd-accordion__title">{{ faq.q }}</span>
+            <span class="kd-accordion__icon" aria-hidden="true">
+              @if (openFaqIndex() === i) {
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <line x1="4" y1="12" x2="20" y2="12"/>
+                </svg>
+              } @else {
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <line x1="12" y1="4" x2="12" y2="20"/>
+                  <line x1="4" y1="12" x2="20" y2="12"/>
+                </svg>
+              }
+            </span>
+          </button>
+
+          @if (openFaqIndex() === i) {
+            <div class="kd-faq-answer">
+              <p>{{ faq.a }}</p>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="kd-faq-cta">
+      <p>¿Tienes alguna otra pregunta específica?</p>
+      <div class="kd-faq-cta__actions">
+        <button type="button" (click)="openChatDrawer()" class="kd-pill-cta kd-pill-cta--outline" id="faq-open-ai-btn">
+          Preguntar al Asistente IA
+        </button>
+        <button type="button" (click)="openBookingModal()" class="kd-pill-cta" id="faq-book-btn">
+          Reservar Cita Directa
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
      SECTION 11: "Contacto." (Contact Us & Grayscale Map)
 ══════════════════════════════════════════ -->
 <section class="kd-section" id="contacto">
@@ -483,9 +546,9 @@
         </div>
 
         <div class="kd-contact-actions">
-          <a routerLink="/chat" class="kd-pill-cta" id="contact-chat-btn">
+          <button type="button" (click)="openBookingModal()" class="kd-pill-cta" id="contact-chat-btn">
             Reservar Cita Online
-          </a>
+          </button>
           <a [href]="b().whatsappUrl" target="_blank" rel="noopener" class="kd-pill-cta kd-pill-cta--outline" id="contact-whatsapp-btn">
             Escribir por WhatsApp
           </a>
@@ -519,7 +582,7 @@
   <div class="kd-marquee__track">
     @for (n of [1, 2, 3, 4]; track n) {
       <span class="kd-marquee__promo">Reserva Tu Experiencia en {{ b().fullName }}</span>
-      <a routerLink="/chat" class="kd-marquee__pill">Reservar Ahora</a>
+      <button type="button" (click)="openBookingModal()" class="kd-marquee__pill">Reservar Ahora</button>
       <span class="kd-marquee__promo">Asesoramiento Personalizado &amp; Estilo</span>
       <a [href]="b().whatsappUrl" target="_blank" rel="noopener" class="kd-marquee__pill">WhatsApp {{ b().contactPhone }}</a>
     }
@@ -544,8 +607,9 @@
         <li><a (click)="scrollToSection('estudio')"><span>Estudio</span></a></li>
         <li><a (click)="scrollToSection('higiene')"><span>Higiene</span></a></li>
         <li><a (click)="scrollToSection('equipo')"><span>Equipo</span></a></li>
+        <li><a (click)="scrollToSection('dudas')"><span>Dudas</span></a></li>
         <li><a (click)="scrollToSection('contacto')"><span>Contacto</span></a></li>
-        <li><a routerLink="/chat"><span>Reservar Cita</span></a></li>
+        <li><a (click)="openBookingModal()"><span>Reservar Cita</span></a></li>
       </ul>
 
       <div class="kd-footer__socials">
@@ -574,14 +638,17 @@
 </footer>
 
 <!-- ══════════════════════════════════════════
-     FLOATING ACTION BUTTON
+     MODAL DE RESERVA DIRECTA EN 3 PASOS + CHAT FLOTANTE DE DUDAS
 ══════════════════════════════════════════ -->
-<app-floating-action-button
-  icon="scissors"
-  label="Reservar Cita"
-  href="/chat"
-  [pulse]="false"
-  position="bottom-right"
-  fabId="floating-chat-btn"
-  [ariaLabel]="b().floatingButtonAriaLabel"
-></app-floating-action-button>
+<app-quick-booking-modal
+  [isOpen]="isBookingModalOpen()"
+  [directBooking]="true"
+  [preselectedServiceName]="preselectedServiceName()"
+  (closeModal)="closeBookingModal()"
+></app-quick-booking-modal>
+
+<app-floating-chat-widget
+  [isOpen]="isChatDrawerOpen()"
+  (openChange)="isChatDrawerOpen.set($event)"
+  (openBooking)="openBookingModal()"
+></app-floating-chat-widget>

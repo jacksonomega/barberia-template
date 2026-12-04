@@ -1,0 +1,871 @@
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  OnDestroy,
+  Output,
+  PLATFORM_ID,
+  ViewChild,
+  AfterViewChecked,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { BusinessDataService } from '../../../services/business-data.service';
+import { PhoneVerificationService } from '../../../services/phone-verification.service';
+
+interface WidgetMessage {
+  role: 'user' | 'assistant';
+  text: string;
+  time: string;
+  requiresConfirmation?: boolean;
+  confirmationHandled?: boolean;
+}
+
+@Component({
+  selector: 'app-floating-chat-widget',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink],
+  template: `
+    <!-- Botón flotante para abrir el asistente de dudas -->
+    @if (!isOpen) {
+      <button
+        type="button"
+        class="fcw-fab"
+        id="floating-chat-btn"
+        aria-label="Abrir asistente de dudas"
+        (click)="openDrawer()"
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <span class="fcw-fab__label">¿Dudas? Asistente IA</span>
+      </button>
+    }
+
+    <!-- Cajón flotante del asistente IA -->
+    @if (isOpen) {
+      <aside
+        class="fcw-drawer"
+        id="floating-chat-drawer"
+        role="dialog"
+        aria-modal="false"
+        aria-label="Asistente de dudas"
+      >
+        <header class="fcw-header">
+          <div class="fcw-header__info">
+            <div class="fcw-avatar">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+            </div>
+            <div>
+              <p class="fcw-title">{{ b().chatAssistantName }}</p>
+              <p class="fcw-status"><span class="fcw-dot"></span> En línea · Resuelve tus dudas</p>
+            </div>
+          </div>
+
+          <div class="fcw-header__actions">
+            <button
+              type="button"
+              class="fcw-book-pill"
+              (click)="triggerBooking()"
+              id="fcw-book-btn"
+            >
+              Reservar
+            </button>
+            <a
+              [routerLink]="['/chat']"
+              class="fcw-icon-btn"
+              title="Abrir chat en pantalla completa"
+              aria-label="Abrir chat en pantalla completa"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9"/>
+                <polyline points="9 21 3 21 3 15"/>
+                <line x1="21" y1="3" x2="14" y2="10"/>
+                <line x1="3" y1="21" x2="10" y2="14"/>
+              </svg>
+            </a>
+            <button
+              type="button"
+              class="fcw-icon-btn"
+              (click)="closeDrawer()"
+              aria-label="Cerrar asistente"
+              id="fcw-close-btn"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="fcw-messages">
+          @for (msg of messages(); track $index) {
+            <div class="fcw-row" [class.user]="msg.role === 'user'" [class.bot]="msg.role === 'assistant'">
+              <div class="fcw-bubble" [class.user]="msg.role === 'user'" [class.bot]="msg.role === 'assistant'">
+                <div class="fcw-text" [innerHTML]="formatText(msg.text)"></div>
+
+                @if (msg.requiresConfirmation && !msg.confirmationHandled) {
+                  <div class="fcw-confirm-row">
+                    <button
+                      type="button"
+                      class="fcw-confirm-btn accept"
+                      (click)="handleConfirmation(msg, 'Aceptar')"
+                      [disabled]="isTyping()"
+                    >
+                      Aceptar
+                    </button>
+                    <button
+                      type="button"
+                      class="fcw-confirm-btn reject"
+                      (click)="handleConfirmation(msg, 'Rechazar')"
+                      [disabled]="isTyping()"
+                    >
+                      Rechazar
+                    </button>
+                  </div>
+                }
+
+                <span class="fcw-time">{{ msg.time }}</span>
+              </div>
+            </div>
+          }
+
+          @if (isTyping()) {
+            <div class="fcw-row bot">
+              <div class="fcw-bubble bot fcw-typing">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+          }
+          <div #messagesEnd></div>
+        </div>
+
+        <div class="fcw-chips">
+          @if (pendingConfirmationMessage(); as confMsg) {
+            <button type="button" class="fcw-chip confirm" (click)="handleConfirmation(confMsg, 'Aceptar')" [disabled]="isTyping()">
+              Aceptar
+            </button>
+            <button type="button" class="fcw-chip" (click)="handleConfirmation(confMsg, 'Rechazar')" [disabled]="isTyping()">
+              Rechazar
+            </button>
+          } @else {
+            @for (chip of quickDoubts; track chip) {
+              <button type="button" class="fcw-chip" (click)="sendMessage(chip)" [disabled]="isTyping() || cooldownSeconds() > 0">
+                {{ chip }}
+              </button>
+            }
+          }
+        </div>
+
+        <div class="fcw-input-wrap">
+          @if (rateLimitMessage() || cooldownSeconds() > 0 || conversationLimitReached()) {
+            <div class="fcw-rate-banner">
+              <span>{{ rateLimitMessage() || ('Espera ' + cooldownSeconds() + 's...') }}</span>
+              @if (conversationLimitReached()) {
+                <button type="button" class="fcw-reset-btn" (click)="startNewConversation()">Nueva</button>
+              }
+            </div>
+          }
+
+          <!-- Honeypot invisible anti-bots -->
+          <input
+            type="text"
+            name="website"
+            [(ngModel)]="honeypot"
+            tabindex="-1"
+            autocomplete="off"
+            aria-hidden="true"
+            style="position:absolute;left:-9999px;opacity:0;width:1px;height:1px;pointer-events:none;"
+          />
+
+          <div class="fcw-input-row">
+            <input
+              type="text"
+              [(ngModel)]="inputText"
+              (keydown.enter)="onEnter($event)"
+              [attr.maxlength]="maxMessageLength"
+              placeholder="Escribe tu duda..."
+              class="fcw-input"
+              id="fcw-input"
+              [disabled]="isTyping() || cooldownSeconds() > 0 || conversationLimitReached()"
+            />
+            <button
+              type="button"
+              class="fcw-send"
+              (click)="sendMessage()"
+              [disabled]="!inputText.trim() || isTyping() || cooldownSeconds() > 0 || conversationLimitReached()"
+              aria-label="Enviar duda"
+              id="fcw-send-btn"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+    }
+  `,
+  styles: [`
+    :host { display: block; }
+
+    .fcw-fab {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      z-index: 950;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 20px;
+      border-radius: 999px;
+      background: var(--bg-card, #121216);
+      color: #FFFFFF;
+      font-family: var(--font-body);
+      font-weight: 700;
+      font-size: 0.88rem;
+      border: 1px solid var(--red);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .fcw-fab:hover {
+      transform: translateY(-2px);
+      background: var(--red);
+    }
+
+    .fcw-drawer {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 960;
+      width: min(400px, calc(100vw - 24px));
+      height: min(560px, calc(100dvh - 108px));
+      background: #0E0E12;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: fcwSlideUp 0.22s ease-out;
+    }
+
+    @keyframes fcwSlideUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .fcw-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 16px;
+      background: #141418;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .fcw-header__info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .fcw-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--red);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .fcw-title {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .fcw-status {
+      margin: 2px 0 0;
+      font-size: 0.7rem;
+      color: var(--text-secondary, #A1A1AA);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .fcw-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ADE80;
+    }
+
+    .fcw-header__actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .fcw-book-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--red);
+      background: rgba(232, 38, 43, 0.14);
+      color: #FFFFFF;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .fcw-book-pill:hover {
+      background: var(--red);
+    }
+
+    .fcw-icon-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: #D4D4D8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .fcw-icon-btn:hover {
+      color: #FFFFFF;
+      border-color: var(--red);
+    }
+
+    .fcw-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .fcw-row { display: flex; }
+    .fcw-row.user { justify-content: flex-end; }
+    .fcw-row.bot { justify-content: flex-start; }
+
+    .fcw-bubble {
+      max-width: 85%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .fcw-bubble.bot {
+      background: #17171C;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #E4E4E7;
+    }
+
+    .fcw-bubble.user {
+      background: var(--red);
+      color: #FFFFFF;
+    }
+
+    .fcw-time {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.64rem;
+      opacity: 0.65;
+      text-align: right;
+    }
+
+    .fcw-confirm-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .fcw-confirm-btn {
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: #FFFFFF;
+    }
+
+    .fcw-confirm-btn.accept {
+      background: #16A34A;
+      border-color: #16A34A;
+    }
+
+    .fcw-typing {
+      display: inline-flex;
+      gap: 4px;
+      padding: 12px 14px;
+    }
+
+    .fcw-typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #A1A1AA;
+      animation: fcwDot 1.2s infinite ease-in-out;
+    }
+    .fcw-typing span:nth-child(2) { animation-delay: 0.2s; }
+    .fcw-typing span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes fcwDot {
+      0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); }
+      40% { opacity: 1; transform: scale(1); }
+    }
+
+    .fcw-chips {
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px;
+      overflow-x: auto;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      background: #111115;
+    }
+
+    .fcw-chip {
+      white-space: nowrap;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.04);
+      color: #E4E4E7;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .fcw-chip:hover:not(:disabled) {
+      border-color: var(--red);
+      color: #FFFFFF;
+    }
+
+    .fcw-chip.confirm {
+      background: #16A34A;
+      border-color: #16A34A;
+      color: #FFFFFF;
+    }
+
+    .fcw-input-wrap {
+      padding: 10px 12px 12px;
+      background: #141418;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .fcw-rate-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #FBBF24;
+      font-size: 0.72rem;
+    }
+
+    .fcw-reset-btn {
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.18);
+      color: #FDE68A;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .fcw-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .fcw-input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: #0B0B0D;
+      color: #FFFFFF;
+      font-size: 0.84rem;
+      outline: none;
+    }
+
+    .fcw-input:focus {
+      border-color: var(--red);
+    }
+
+    .fcw-send {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: none;
+      background: var(--red);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .fcw-send:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 640px) {
+      .fcw-fab {
+        bottom: 18px;
+        right: 18px;
+        padding: 12px 16px;
+      }
+      .fcw-drawer {
+        right: 12px;
+        bottom: 12px;
+        width: calc(100vw - 24px);
+        height: min(520px, calc(100dvh - 88px));
+      }
+    }
+  `],
+})
+export class FloatingChatWidgetComponent implements AfterViewChecked, OnDestroy {
+  @ViewChild('messagesEnd') messagesEnd?: ElementRef;
+
+  readonly businessService = inject(BusinessDataService);
+  readonly phoneVerification = inject(PhoneVerificationService);
+  private readonly platformId = inject(PLATFORM_ID);
+  readonly b = this.businessService.business;
+
+  @Input() isOpen = false;
+  @Output() openChange = new EventEmitter<boolean>();
+  @Output() openBooking = new EventEmitter<void>();
+
+  readonly maxMessageLength = 800;
+  readonly minCooldownSeconds = 2;
+  readonly quickDoubts: string[] = [
+    'Horarios y ubicación',
+    'Precios y duración',
+    '¿Atendéis niños?',
+    'Cambiar o cancelar cita',
+  ];
+
+  messages = signal<WidgetMessage[]>([
+    {
+      role: 'assistant',
+      text: '¡Hola! Pregúntame cualquier duda sobre servicios, horarios o tu cita.',
+      time: this.getTime(),
+    },
+  ]);
+
+  inputText = '';
+  honeypot = '';
+  isTyping = signal(false);
+  cooldownSeconds = signal(0);
+  rateLimitMessage = signal<string | null>(null);
+  conversationLimitReached = signal(false);
+
+  private cooldownTimer: ReturnType<typeof setInterval> | null = null;
+  private lastSentText = '';
+  private lastSentAt = 0;
+  private shouldScroll = false;
+
+  private readonly chatApiUrl = 'https://barber-api.omega-studio.tech/api/chat/stream';
+  private readonly visitorId = this.getOrCreateVisitorId();
+  private sessionId = this.generateId('conv');
+
+  readonly pendingConfirmationMessage = computed(() => {
+    const msgs = this.messages();
+    if (!msgs.length) return null;
+    const last = msgs[msgs.length - 1];
+    return last.role === 'assistant' && last.requiresConfirmation && !last.confirmationHandled
+      ? last
+      : null;
+  });
+
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    if (this.isOpen) {
+      this.closeDrawer();
+    }
+  }
+
+  ngAfterViewChecked() {
+    if (this.shouldScroll && this.messagesEnd) {
+      try {
+        this.messagesEnd.nativeElement.scrollIntoView({ behavior: 'smooth' });
+      } catch {
+        // ignore scroll errors
+      }
+      this.shouldScroll = false;
+    }
+  }
+
+  ngOnDestroy() {
+    if (this.cooldownTimer) {
+      clearInterval(this.cooldownTimer);
+      this.cooldownTimer = null;
+    }
+  }
+
+  openDrawer() {
+    this.openChange.emit(true);
+    this.shouldScroll = true;
+  }
+
+  closeDrawer() {
+    this.openChange.emit(false);
+  }
+
+  triggerBooking() {
+    this.closeDrawer();
+    this.openBooking.emit();
+  }
+
+  startNewConversation() {
+    this.sessionId = this.generateId('conv');
+    this.conversationLimitReached.set(false);
+    this.rateLimitMessage.set(null);
+    this.messages.set([
+      {
+        role: 'assistant',
+        text: 'Conversación reiniciada. ¿En qué más te puedo ayudar?',
+        time: this.getTime(),
+      },
+    ]);
+  }
+
+  onEnter(event: Event) {
+    event.preventDefault();
+    this.sendMessage();
+  }
+
+  handleConfirmation(msg: WidgetMessage, action: 'Aceptar' | 'Rechazar') {
+    if (this.isTyping()) return;
+    msg.confirmationHandled = true;
+    this.messages.update((msgs) => [...msgs]);
+    this.sendMessage(action);
+  }
+
+  async sendMessage(customText?: string) {
+    if (this.honeypot.trim()) return;
+
+    const rawText = (customText !== undefined ? customText : this.inputText).trim();
+    if (!rawText || this.isTyping() || this.cooldownSeconds() > 0) return;
+
+    if (rawText.length > this.maxMessageLength) {
+      this.rateLimitMessage.set(`El mensaje no puede superar ${this.maxMessageLength} caracteres.`);
+      return;
+    }
+
+    const normalized = rawText.toLowerCase().replace(/\s+/g, ' ');
+    const nowMs = Date.now();
+    if (normalized === this.lastSentText && nowMs - this.lastSentAt < 10_000) {
+      this.rateLimitMessage.set('Ya enviaste ese mismo mensaje. Espera unos segundos.');
+      this.startCooldown(5);
+      return;
+    }
+
+    this.lastSentText = normalized;
+    this.lastSentAt = nowMs;
+    this.rateLimitMessage.set(null);
+
+    this.messages.update((msgs) =>
+      msgs.map((m) =>
+        m.requiresConfirmation && !m.confirmationHandled ? { ...m, confirmationHandled: true } : m
+      )
+    );
+    this.messages.update((msgs) => [...msgs, { role: 'user', text: rawText, time: this.getTime() }]);
+    if (customText === undefined) {
+      this.inputText = '';
+    }
+    this.shouldScroll = true;
+    this.isTyping.set(true);
+
+    try {
+      const verificationToken = this.phoneVerification.getVerificationToken() || undefined;
+      const response = await fetch(this.chatApiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          visitor_id: this.visitorId,
+          conversation_id: this.sessionId,
+          sessionId: this.sessionId,
+          chatInput: rawText,
+          message: rawText,
+          website: this.honeypot,
+          ...(verificationToken ? { phone_verification_token: verificationToken } : {}),
+        }),
+      });
+
+      if (!response.ok) {
+        let serverDetail = '';
+        try {
+          const errJson = await response.json();
+          serverDetail = typeof errJson?.detail === 'string' ? errJson.detail : '';
+        } catch {
+          // ignore
+        }
+
+        if (response.status === 429) {
+          const retryHeader = Number(response.headers.get('Retry-After'));
+          const retrySec = Number.isFinite(retryHeader) && retryHeader > 0 ? retryHeader : 15;
+          const msg = serverDetail || `Demasiados mensajes. Espera ${retrySec} segundos.`;
+          this.rateLimitMessage.set(msg);
+          if (msg.toLowerCase().includes('conversación') || msg.toLowerCase().includes('conversation')) {
+            this.conversationLimitReached.set(true);
+          } else {
+            this.startCooldown(retrySec);
+          }
+          this.messages.update((msgs) => [...msgs, { role: 'assistant', text: msg, time: this.getTime() }]);
+          return;
+        }
+
+        if (response.status === 400 && serverDetail) {
+          this.rateLimitMessage.set(serverDetail);
+          this.messages.update((msgs) => [...msgs, { role: 'assistant', text: serverDetail, time: this.getTime() }]);
+          return;
+        }
+
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const textData = await response.text();
+      let botReply = '';
+      let requiresConfirmation = false;
+
+      try {
+        const parsed = JSON.parse(textData);
+        const item = Array.isArray(parsed) ? parsed[0] : parsed;
+        if (item && typeof item === 'object') {
+          const output = typeof item.output === 'object' && item.output !== null ? item.output : item;
+          botReply =
+            typeof item.output === 'string'
+              ? item.output
+              : output.mensaje || output.message || output.text || output.output || '';
+          requiresConfirmation = !!(
+            output.requiere_confirmacion ?? output.requiereConfirmacion ?? item.requiere_confirmacion
+          );
+        } else if (typeof item === 'string') {
+          botReply = item;
+        }
+      } catch {
+        botReply = textData;
+      }
+
+      this.messages.update((msgs) => [
+        ...msgs,
+        {
+          role: 'assistant',
+          text: botReply || 'No pude procesar la respuesta. Inténtalo de nuevo.',
+          time: this.getTime(),
+          requiresConfirmation,
+          confirmationHandled: false,
+        },
+      ]);
+      this.startCooldown(this.minCooldownSeconds);
+    } catch {
+      this.messages.update((msgs) => [
+        ...msgs,
+        {
+          role: 'assistant',
+          text: 'Problemas de conexión en este momento. También puedes consultar nuestras dudas frecuentes o escribirnos por WhatsApp.',
+          time: this.getTime(),
+        },
+      ]);
+    } finally {
+      this.isTyping.set(false);
+      this.shouldScroll = true;
+    }
+  }
+
+  formatText(text: string): string {
+    return text
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+  }
+
+  private startCooldown(seconds: number) {
+    const secs = Math.max(1, Math.min(300, Math.ceil(seconds)));
+    if (this.cooldownTimer) clearInterval(this.cooldownTimer);
+    this.cooldownSeconds.set(secs);
+    this.cooldownTimer = setInterval(() => {
+      const next = this.cooldownSeconds() - 1;
+      if (next <= 0) {
+        this.cooldownSeconds.set(0);
+        this.rateLimitMessage.set(null);
+        if (this.cooldownTimer) {
+          clearInterval(this.cooldownTimer);
+          this.cooldownTimer = null;
+        }
+      } else {
+        this.cooldownSeconds.set(next);
+      }
+    }, 1000);
+  }
+
+  private getTime(): string {
+    return new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  private generateId(prefix: string): string {
+    const rand =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+        : Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+    return `${prefix}_${rand}`;
+  }
+
+  private getOrCreateVisitorId(): string {
+    if (!isPlatformBrowser(this.platformId)) return this.generateId('vis');
+    const storageKey = 'barberia_visitor_id';
+    try {
+      const existing = localStorage.getItem(storageKey);
+      if (existing && existing.trim().length >= 8) return existing.trim();
+      const created = this.generateId('vis');
+      localStorage.setItem(storageKey, created);
+      return created;
+    } catch {
+      return this.generateId('vis');
+    }
+  }
+}

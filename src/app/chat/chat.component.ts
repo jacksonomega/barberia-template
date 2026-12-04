@@ -464,77 +464,30 @@ export class ChatComponent implements AfterViewChecked, OnDestroy {
       }
     }
 
-    // Si son 2 o más personas, enviar formato de reserva grupal estructurado para el agente/n8n
-    if (booking.peopleCount >= 2 && booking.persons && booking.persons.length >= 2) {
-      let dateStr = booking.date;
-      if (booking.date && booking.date.includes('-')) {
-        const [y, m, d] = booking.date.split('-');
-        if (y && m && d) {
-          dateStr = `${d}/${m}/${y}`;
-        }
-      }
-
-      const personsDetails = booking.persons.map((p, idx) => {
-        const personName = p.guestName?.trim() || (idx === 0 ? booking.name : `Persona ${idx + 1}`);
-        const servicesList = p.services && p.services.length > 0
-          ? p.services.map(s => s.name).join(', ')
-          : (p.serviceIds && p.serviceIds.length > 0 ? `Servicios IDs: ${p.serviceIds.join(', ')}` : 'Sin servicio');
-        const barberName = p.barberName || 'Cualquier barbero disponible';
-
-        return `  ${idx + 1}. ${personName}: Servicios: ${servicesList} | Barbero: ${barberName}`;
-      }).join('\n');
-
-      const userPrompt =
-`Hola, quiero hacer una reserva grupal para ${booking.peopleCount} personas:
-- Cliente titular: ${booking.name}
-- Teléfono: ${booking.phone}
-- Fecha y hora deseada: ${dateStr} a las ${booking.time}${booking.notes ? `\n- Notas: ${booking.notes}` : ''}
-- Detalle por persona:
-${personsDetails}`;
-
-      this.sendMessage(userPrompt);
-      return;
-    }
-
-    // Formato estándar para 1 persona (mantenido idéntico al actual)
-    let formattedDate = booking.date;
-    if (booking.date) {
+    // La reserva ya fue registrada directamente vía API en el modal; confirmamos en el chat sin consumir tokens de IA.
+    const formattedDate = (() => {
+      if (!booking.date) return '';
       const [year, month, day] = booking.date.split('-').map(Number);
       const dateObj = new Date(year, month - 1, day);
-      const localized = dateObj.toLocaleDateString('es-ES', {
+      return dateObj.toLocaleDateString('es-ES', {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
-        year: 'numeric',
       });
-      formattedDate = localized.charAt(0).toUpperCase() + localized.slice(1);
-    }
+    })();
 
-    const peopleText = booking.peopleCount === 1 ? '1 persona' : `${booking.peopleCount} personas`;
-    const hasMultipleServices = !!(booking.services && booking.services.length > 1);
-    const servicesLabel = hasMultipleServices ? 'Servicios' : 'Servicio';
-    const serviceInfo = hasMultipleServices
-      ? booking.services!.map(s => `${s.name} (${s.price}€)`).join(' + ') + ` (Total: ${booking.servicePrice}€)`
-      : (booking.servicePrice ? `${booking.serviceName} (${booking.servicePrice}€)` : booking.serviceName);
-
-    const barberInfo = booking.barberName && booking.barberName !== 'Cualquier barbero disponible'
-      ? booking.barberName
-      : 'Cualquier barbero disponible';
-
-    const userPrompt =
-`Hola, me gustaría reservar una cita en la barbería con los siguientes datos:
-
-• Nombre: ${booking.name}
-• Teléfono de contacto: ${booking.phone}
-• Cantidad de personas: ${peopleText}
-• ${servicesLabel}: ${serviceInfo}
-• Barbero preferido: ${barberInfo}
-• Fecha y hora: ${formattedDate} a las ${booking.time}h${booking.notes ? `\n• Comentarios adicionales: ${booking.notes}` : ''}
-
-¿Podrías registrar mi cita y confirmarme la disponibilidad, por favor? ¡Muchas gracias!`;
-
-    // Envía el mensaje con la IA como si lo hubiera escrito el usuario
-    this.sendMessage(userPrompt);
+    this.messages.update((msgs) => [
+      ...msgs,
+      {
+        role: 'assistant',
+        text:
+          `¡Listo, **${booking.name}**! Tu cita ha quedado registrada para el **${formattedDate}** a las **${booking.time}h** ` +
+          `(${booking.serviceName} · ${booking.barberName}).\n\n` +
+          `Te hemos enviado la confirmación a tu WhatsApp **${booking.phone}**. ¿Tienes alguna otra duda en la que pueda ayudarte?`,
+        time: this.getTime(),
+      },
+    ]);
+    this.shouldScroll = true;
   }
 }
 

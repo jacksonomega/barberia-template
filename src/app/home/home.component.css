@@ -1282,3 +1282,42 @@
     height: 360px;
   }
 }
+
+button.kd-pill-cta,
+button.kd-marquee__pill {
+  cursor: pointer;
+}
+
+.kd-faq-answer {
+  padding: 0 18px 22px;
+  color: var(--text-secondary, #D4D4D8);
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
+.kd-faq-answer p {
+  margin: 0;
+  color: var(--text-secondary, #D4D4D8);
+  max-width: 78ch;
+}
+
+.kd-faq-cta {
+  margin-top: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.kd-faq-cta p {
+  margin: 0;
+  color: var(--text-secondary, #D4D4D8);
+  font-size: 1rem;
+}
+
+.kd-faq-cta__actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}

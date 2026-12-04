@@ -1,404 +1,584 @@
 <form (ngSubmit)="onSubmit()" class="booking-form" #formRef="ngForm">
 
-  <!-- SECCIÓN: DATOS DE CONTACTO -->
-  <div class="form-section">
-    <label class="section-title">
-      <span class="icon">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-          <circle cx="12" cy="7" r="4"></circle>
-        </svg>
-      </span>
-      <span>Tus Datos</span>
-    </label>
-    <div class="form-row-2">
-      <div class="form-group">
-        <label for="book-name" class="input-label">Nombre Completo *</label>
-        <div class="input-container">
-          <input id="book-name" type="text" [ngModel]="name()" (ngModelChange)="name.set($event)" name="name"
-            placeholder="Ej. Carlos Mendoza" required class="custom-input" />
-        </div>
-      </div>
+  <!-- STEPPER VISUAL 3 PASOS -->
+  <nav class="booking-stepper" aria-label="Pasos de reserva">
+    <button
+      type="button"
+      class="stepper-item"
+      [class.active]="currentStep() === 1"
+      [class.completed]="currentStep() > 1 && canProceedStep1()"
+      (click)="goToStep(1)"
+      id="step-btn-1"
+    >
+      <span class="stepper-num">{{ currentStep() > 1 && canProceedStep1() ? '✓' : '1' }}</span>
+      <span class="stepper-label">Servicios</span>
+    </button>
 
-      <div class="form-group">
-        <label for="book-phone" class="input-label">Teléfono Móvil (WhatsApp) *</label>
-        <div class="input-container">
-          <input id="book-phone" type="tel" [ngModel]="phone()" (ngModelChange)="onPhoneInput($event)" name="phone"
-            placeholder="Ej. +34 612 345 678" required class="custom-input" [class.input-verified]="isPhoneVerified()"
-            [class.input-invalid]="!!phoneFormatError()" />
-        </div>
-        @if (phoneFormatError()) {
-        <span class="phone-error-hint">{{ phoneFormatError() }}</span>
-        } @else if (isPhoneVerified()) {
-        <span class="phone-verified-badge" id="phone-verified-badge">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="20 6 9 17 4 12"></polyline>
-          </svg>
-          <span>Móvil verificado por WhatsApp ({{ normalizedPhone() }})</span>
-        </span>
-        }
-      </div>
-    </div>
+    <span class="stepper-line" [class.done]="currentStep() > 1"></span>
 
-    <!-- BLOQUE DE VERIFICACIÓN DE MÓVIL POR WHATSAPP (OTP) -->
-    @if (isOtpBoxVisible()) {
-    <div class="otp-verification-card" id="otp-verification-card">
-      <div class="otp-header-row">
-        <div class="otp-title-wrap">
-          <span class="otp-shield-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-            </svg>
+    <button
+      type="button"
+      class="stepper-item"
+      [class.active]="currentStep() === 2"
+      [class.completed]="currentStep() > 2 && canProceedStep2()"
+      [disabled]="!canProceedStep1()"
+      (click)="goToStep(2)"
+      id="step-btn-2"
+    >
+      <span class="stepper-num">{{ currentStep() > 2 && canProceedStep2() ? '✓' : '2' }}</span>
+      <span class="stepper-label">Fecha y Hora</span>
+    </button>
+
+    <span class="stepper-line" [class.done]="currentStep() > 2"></span>
+
+    <button
+      type="button"
+      class="stepper-item"
+      [class.active]="currentStep() === 3"
+      [disabled]="!canProceedStep1() || !canProceedStep2()"
+      (click)="goToStep(3)"
+      id="step-btn-3"
+    >
+      <span class="stepper-num">3</span>
+      <span class="stepper-label">Confirmar</span>
+    </button>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       PASO 1: PERSONAS, BARBERO Y SERVICIOS
+  ═══════════════════════════════════════════════════════════ -->
+  @if (currentStep() === 1) {
+    <div class="step-panel">
+
+      <!-- PERSONAS -->
+      <div class="form-section">
+        <div class="section-header-flex">
+          <label class="section-title">
+            <span class="icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </span>
+            <span>¿Cuántas personas vienen?</span>
+          </label>
+          <span class="step-total-pill" *ngIf="totalServicesPrice() > 0">
+            Total: {{ totalServicesPrice() | currency:'EUR':'symbol':'1.0-2' }}
           </span>
-          <div>
-            <p class="otp-title">Confirma tu móvil por WhatsApp</p>
-            <p class="otp-subtitle">
-              Enviaremos un código gratuito de 6 dígitos al <strong>{{ normalizedPhone() }}</strong> para verificar que
-              el número es real.
-            </p>
-          </div>
         </div>
-        <button type="button" class="btn-send-otp" id="send-whatsapp-otp-btn" (click)="sendVerificationCode()"
-          [disabled]="otpSending() || otpCooldown() > 0">
-          @if (otpSending()) {
-          <span>Enviando...</span>
-          } @else if (otpCooldown() > 0) {
-          <span>Reenviar en {{ otpCooldown() }}s</span>
-          } @else if (isOtpCodeStepVisible()) {
-          <span>Reenviar código</span>
-          } @else {
-          <span>Enviar código WhatsApp</span>
-          }
-        </button>
-      </div>
 
-      @if (otpInfo()) {
-      <p class="otp-info-msg">{{ otpInfo() }}</p>
-      }
-
-      @if (isOtpCodeStepVisible()) {
-      <div class="otp-code-row">
-        <input id="book-otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
-          [ngModel]="otpCode()" (ngModelChange)="onOtpCodeInput($event)"
-          (keydown.enter)="$event.preventDefault(); confirmVerificationCode()" name="otpCode"
-          placeholder="Código de 6 dígitos" class="custom-input otp-code-input" />
-        <button type="button" class="btn-verify-otp" id="confirm-whatsapp-otp-btn" (click)="confirmVerificationCode()"
-          [disabled]="otpCode().length !== 6 || otpVerifying()">
-          {{ otpVerifying() ? 'Verificando...' : 'Verificar móvil' }}
-        </button>
-      </div>
-      }
-
-      @if (otpError()) {
-      <p class="otp-error-msg" role="alert">{{ otpError() }}</p>
-      }
-    </div>
-    }
-  </div>
-
-  <!-- SECCIÓN: PERSONAS -->
-  <div class="form-section">
-    <label class="section-title">
-      <span class="icon">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-          <circle cx="9" cy="7" r="4"></circle>
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-        </svg>
-      </span>
-      <span>Cantidad de Personas</span>
-    </label>
-    <div class="people-counter">
-      <button type="button" class="counter-btn" (click)="decrementPeople()" [disabled]="peopleCount() <= 1"
-        aria-label="Disminuir personas">
-        −
-      </button>
-      <span class="counter-value">
-        <strong>{{ peopleCount() }}</strong>
-        <span class="counter-label">{{ peopleCount() === 1 ? 'Persona' : 'Personas' }}</span>
-      </span>
-      <button type="button" class="counter-btn" (click)="incrementPeople()" [disabled]="peopleCount() >= 4"
-        aria-label="Aumentar personas">
-        +
-      </button>
-    </div>
-
-    <!-- PESTAÑAS DE PERSONAS (solo cuando personas.length >= 2) -->
-    <div class="persons-tabs-container" *ngIf="persons().length >= 2">
-      <div class="persons-tabs-list" role="tablist" aria-label="Personas de la cita">
-        @for (person of persons(); track $index) {
-        <button type="button" role="tab" class="person-tab-btn" [class.active]="activePersonIndex() === $index"
-          [class.has-services]="person.serviceIds.length > 0" [class.missing-services]="person.serviceIds.length === 0"
-          [attr.aria-selected]="activePersonIndex() === $index" (click)="setActivePerson($index)">
-          <span class="tab-label">{{ getPersonTabLabel(person, $index) }}</span>
-          <span class="tab-count">({{ person.serviceIds.length }})</span>
-          @if (person.serviceIds.length > 0) {
-          <span class="tab-check-icon" aria-label="Servicio seleccionado">✓</span>
-          } @else {
-          <span class="tab-dot-pending" aria-label="Falta servicio" title="Falta seleccionar servicio">!</span>
-          }
-        </button>
-        }
-      </div>
-
-      <!-- Nombre opcional de la persona activa -->
-      <div class="active-guest-field">
-        <label for="guest-name-input" class="active-guest-label">
-          Nombre de esta persona <span class="optional-tag">(opcional)</span>:
-        </label>
-        <input id="guest-name-input" type="text" class="custom-input custom-input-sm" [value]="activePerson().guestName"
-          (input)="updateGuestName($any($event.target).value)" name="activeGuestName"
-          placeholder="Ej. Hijo, Amigo..." />
-      </div>
-    </div>
-  </div>
-
-  <!-- SECCIÓN: SERVICIOS (desde BarberServicesService) -->
-  <div class="form-section">
-    <div class="section-header-flex">
-      <label class="section-title">
-        <span class="icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="6" cy="6" r="3"></circle>
-            <circle cx="6" cy="18" r="3"></circle>
-            <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
-            <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
-            <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
-          </svg>
-        </span>
-        <span>
-          {{ persons().length >= 2 ? 'Servicios para ' + getPersonTabLabel(activePerson(), activePersonIndex()) + ' *' :
-          'Selecciona tus Servicios *' }}
-        </span>
-      </label>
-      <div class="service-badges-group">
-        <span class="service-selected-badge" *ngIf="selectedServiceIds().length > 0">
-          {{ selectedServiceIds().length }} seleccionado{{ selectedServiceIds().length > 1 ? 's' : '' }}
-        </span>
-        <span class="service-count-badge" *ngIf="availableServices().length > 0">
-          {{ availableServices().length }} disponibles
-        </span>
-      </div>
-    </div>
-    <p class="service-section-hint">
-      {{ selectedBarber() ? 'Mostrando los servicios ofrecidos por ' + barberDisplayName() + '.' : (persons().length >=
-      2 ? 'Selecciona al menos un servicio para esta persona.' : 'Puedes seleccionar varios servicios para tu cita.') }}
-    </p>
-
-    <!-- Loading Skeleton -->
-    <div *ngIf="isServicesLoading()" class="loading-state">
-      <div class="spinner-small"></div>
-      <span>Cargando servicios disponibles...</span>
-    </div>
-
-    <!-- Services Cards Grid -->
-    <div *ngIf="!isServicesLoading()" class="services-grid">
-      @for (serv of availableServices(); track serv.id) {
-      <div class="service-option" [class.selected]="isServiceSelected(serv.id)" (click)="toggleService(serv.id)"
-        role="checkbox" [attr.aria-checked]="isServiceSelected(serv.id)" tabindex="0"
-        (keydown.enter)="toggleService(serv.id)" (keydown.space)="$event.preventDefault(); toggleService(serv.id)">
-        <div class="service-option-content">
-          <span class="service-name">{{ serv.name }}</span>
-          <span class="service-tag" *ngIf="serv.service !== serv.name">{{ serv.service }}</span>
-        </div>
-        <div class="service-right-group">
-          <div class="service-price">
-            {{ serv.price | currency:'EUR':'symbol':'1.0-2' }}
-          </div>
-          <div class="service-checkbox" [class.checked]="isServiceSelected(serv.id)">
-            <svg *ngIf="isServiceSelected(serv.id)" width="12" height="12" viewBox="0 0 24 24" fill="none"
-              stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="20 6 9 17 4 12"></polyline>
-            </svg>
-          </div>
-        </div>
-      </div>
-      }
-      @if (availableServices().length === 0 && !isServicesLoading()) {
-      <p class="empty-hint">{{ selectedBarber() ? 'Este barbero no tiene servicios asignados temporalmente.' : 'No hay
-        servicios disponibles temporalmente.' }}</p>
-      }
-    </div>
-  </div>
-
-  <!-- SECCIÓN: BARBERO (desde EmployeeService) -->
-  <div class="form-section">
-    <div class="section-header-flex">
-      <label class="section-title">
-        <span class="icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M6 3h12l-2 18H8L6 3z"></path>
-            <line x1="6" y1="8" x2="18" y2="8"></line>
-            <line x1="6" y1="14" x2="18" y2="14"></line>
-          </svg>
-        </span>
-        <span>
-          {{ persons().length >= 2 ? 'Barbero para ' + getPersonTabLabel(activePerson(), activePersonIndex()) :
-          'Selecciona tu Barbero' }}
-        </span>
-      </label>
-      <span class="service-count-badge" *ngIf="employees().length > 0">
-        {{ employees().length }} barberos
-      </span>
-    </div>
-
-    <!-- Loading Skeleton -->
-    <div *ngIf="isEmployeesLoading()" class="loading-state">
-      <div class="spinner-small"></div>
-      <span>Cargando equipo de barberos...</span>
-    </div>
-
-    <!-- Barbers Selector Cards -->
-    <div *ngIf="!isEmployeesLoading()" class="barbers-grid">
-      <!-- Opción: Cualquier barbero -->
-      <div class="barber-option" [class.selected]="selectedBarberId() === 'any'" (click)="selectedBarberId.set('any')">
-        <div class="barber-avatar-placeholder">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon
-              points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
-            </polygon>
-          </svg>
-        </div>
-        <div class="barber-info">
-          <p class="barber-name">Cualquier Barbero</p>
-          <p class="barber-desc">Primer profesional disponible</p>
-        </div>
-        <div class="check-dot"></div>
-      </div>
-
-      <!-- Lista de barberos cargados del servicio -->
-      @for (emp of employees(); track emp.id) {
-      <div class="barber-option" [class.selected]="selectedBarberId() === emp.id"
-        (click)="selectedBarberId.set(emp.id)">
-        <div class="barber-avatar-circle">
-          {{ emp.first_name.charAt(0) }}{{ emp.last_name.charAt(0) }}
-        </div>
-        <div class="barber-info">
-          <p class="barber-name">{{ emp.first_name }} {{ emp.last_name }}</p>
-          <p class="barber-desc">
-            {{ emp.services.length > 0 ? emp.services.length + ' servicios' : 'Barbero oficial' }}
-          </p>
-        </div>
-        <div class="check-dot"></div>
-      </div>
-      }
-    </div>
-  </div>
-
-  <!-- SECCIÓN: FECHA Y HORA -->
-  <div class="form-section">
-    <label class="section-title">
-      <span class="icon">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-          <line x1="16" y1="2" x2="16" y2="6"></line>
-          <line x1="8" y1="2" x2="8" y2="6"></line>
-          <line x1="3" y1="10" x2="21" y2="10"></line>
-        </svg>
-      </span>
-      <span>Fecha y Hora *</span>
-    </label>
-
-    <div class="date-time-grid">
-      <div class="form-group">
-        <label for="book-date" class="input-label">Día de la cita</label>
-        <input id="book-date" type="date" [min]="minDate" [ngModel]="date()" (ngModelChange)="date.set($event)"
-          name="date" required class="custom-input date-input" />
-        <p class="service-section-hint" style="margin-top: 6px; font-size: 0.8rem;">
-          Horario: {{ businessHoursHint() }}
-        </p>
-      </div>
-
-      <div class="form-group">
-        <label class="input-label">Hora deseada: <strong class="text-gold">{{ time() || 'Elige una hora'
-            }}</strong></label>
-        <div class="time-slots-container">
-          @for (slot of availableTimeSlots(); track slot) {
-          <button type="button" class="time-chip" [class.active]="time() === slot" (click)="selectTime(slot)">
-            {{ slot }}
+        <div class="people-counter">
+          <button type="button" class="counter-btn" (click)="decrementPeople()" [disabled]="peopleCount() <= 1"
+            aria-label="Disminuir personas">
+            −
           </button>
-          }
-          @if (availableTimeSlots().length === 0) {
-          <p class="empty-hint" style="width: 100%; margin: 4px 0;">
-            No hay horario disponible para este día. Prueba con otra fecha.
-          </p>
+          <span class="counter-value">
+            <strong>{{ peopleCount() }}</strong>
+            <span class="counter-label">{{ peopleCount() === 1 ? 'Persona' : 'Personas' }}</span>
+          </span>
+          <button type="button" class="counter-btn" (click)="incrementPeople()" [disabled]="peopleCount() >= 4"
+            aria-label="Aumentar personas">
+            +
+          </button>
+        </div>
+
+        <!-- PESTAÑAS DE PERSONAS (solo cuando personas.length >= 2) -->
+        <div class="persons-tabs-container" *ngIf="persons().length >= 2">
+          <div class="persons-tabs-list" role="tablist" aria-label="Personas de la cita">
+            @for (person of persons(); track $index) {
+            <button type="button" role="tab" class="person-tab-btn" [class.active]="activePersonIndex() === $index"
+              [class.has-services]="person.serviceIds.length > 0" [class.missing-services]="person.serviceIds.length === 0"
+              [attr.aria-selected]="activePersonIndex() === $index" (click)="setActivePerson($index)">
+              <span class="tab-label">{{ getPersonTabLabel(person, $index) }}</span>
+              <span class="tab-count">({{ person.serviceIds.length }})</span>
+              @if (person.serviceIds.length > 0) {
+              <span class="tab-check-icon" aria-label="Servicio seleccionado">✓</span>
+              } @else {
+              <span class="tab-dot-pending" aria-label="Falta servicio" title="Falta seleccionar servicio">!</span>
+              }
+            </button>
+            }
+          </div>
+
+          <div class="active-guest-field">
+            <label for="guest-name-input" class="active-guest-label">
+              Nombre de esta persona <span class="optional-tag">(opcional)</span>:
+            </label>
+            <input id="guest-name-input" type="text" class="custom-input custom-input-sm" [value]="activePerson().guestName"
+              (input)="updateGuestName($any($event.target).value)" name="activeGuestName"
+              placeholder="Ej. Hijo, Amigo..." />
+          </div>
+        </div>
+      </div>
+
+      <!-- BARBERO -->
+      <div class="form-section">
+        <div class="section-header-flex">
+          <label class="section-title">
+            <span class="icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 3h12l-2 18H8L6 3z"></path>
+                <line x1="6" y1="8" x2="18" y2="8"></line>
+                <line x1="6" y1="14" x2="18" y2="14"></line>
+              </svg>
+            </span>
+            <span>
+              {{ persons().length >= 2 ? 'Barbero para ' + getPersonTabLabel(activePerson(), activePersonIndex()) :
+              'Elige tu Barbero' }}
+            </span>
+          </label>
+          <span class="service-count-badge" *ngIf="employees().length > 0">
+            {{ employees().length }} disponibles
+          </span>
+        </div>
+
+        <div *ngIf="isEmployeesLoading()" class="loading-state">
+          <div class="spinner-small"></div>
+          <span>Cargando equipo de barberos...</span>
+        </div>
+
+        <div *ngIf="!isEmployeesLoading()" class="barbers-grid">
+          <div class="barber-option" [class.selected]="selectedBarberId() === 'any'" (click)="selectedBarberId.set('any')">
+            <div class="barber-avatar-placeholder">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon
+                  points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2">
+                </polygon>
+              </svg>
+            </div>
+            <div class="barber-info">
+              <p class="barber-name">Cualquier Barbero</p>
+              <p class="barber-desc">Más huecos y primer disponible</p>
+            </div>
+            <div class="check-dot"></div>
+          </div>
+
+          @for (emp of employees(); track emp.id) {
+          <div class="barber-option" [class.selected]="selectedBarberId() === emp.id"
+            (click)="selectedBarberId.set(emp.id)">
+            <div class="barber-avatar-circle">
+              {{ emp.first_name.charAt(0) }}{{ emp.last_name.charAt(0) }}
+            </div>
+            <div class="barber-info">
+              <p class="barber-name">{{ emp.first_name }} {{ emp.last_name }}</p>
+              <p class="barber-desc">
+                {{ emp.services.length > 0 ? emp.services.length + ' servicios' : 'Barbero oficial' }}
+              </p>
+            </div>
+            <div class="check-dot"></div>
+          </div>
           }
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- RESUMEN EN VIVO -->
-  <app-booking-summary [serviceName]="selectedServiceNames()" [servicePrice]="totalServicesPrice()"
-    [services]="selectedServices()" [barberName]="barberDisplayName()" [date]="date()" [time]="time()"
-    [peopleCount]="peopleCount()" [personsSummary]="personsSummary()"
-    [totalPriceOverride]="totalServicesPrice()"></app-booking-summary>
+      <!-- SERVICIOS -->
+      <div class="form-section">
+        <div class="section-header-flex">
+          <label class="section-title">
+            <span class="icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="6" cy="6" r="3"></circle>
+                <circle cx="6" cy="18" r="3"></circle>
+                <line x1="20" y1="4" x2="8.12" y2="15.88"></line>
+                <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
+                <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
+              </svg>
+            </span>
+            <span>
+              {{ persons().length >= 2 ? 'Servicios para ' + getPersonTabLabel(activePerson(), activePersonIndex()) + ' *' :
+              'Selecciona tus Servicios *' }}
+            </span>
+          </label>
+          <div class="service-badges-group">
+            <span class="service-selected-badge" *ngIf="selectedServiceIds().length > 0">
+              {{ selectedServiceIds().length }} elegido{{ selectedServiceIds().length > 1 ? 's' : '' }}
+            </span>
+          </div>
+        </div>
+        <p class="service-section-hint">
+          {{ selectedBarber() ? 'Mostrando los servicios de ' + barberDisplayName() + '.' : (persons().length >=
+          2 ? 'Elige al menos un servicio para esta persona.' : 'Puedes combinar varios servicios en la misma cita.') }}
+        </p>
 
-  <!-- ALERTA SI FALTA SERVICIO EN ALGUNA PERSONA -->
-  <div class="missing-service-alert" *ngIf="persons().length >= 2 && missingServiceMessage()" role="alert">
-    <div class="alert-icon">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="10"></circle>
-        <line x1="12" y1="8" x2="12" y2="12"></line>
-        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-      </svg>
-    </div>
-    <div class="alert-content">
-      <span class="alert-title">Atención: {{ missingServiceMessage() }}</span>
-      <span class="alert-subtitle">Cada persona debe tener al menos un servicio seleccionado para confirmar la
-        cita.</span>
-    </div>
-    <button type="button" class="btn-fix-person" (click)="setActivePerson(firstPersonMissingServiceIndex())">
-      Configurar
-    </button>
-  </div>
+        <div *ngIf="isServicesLoading()" class="loading-state">
+          <div class="spinner-small"></div>
+          <span>Cargando servicios disponibles...</span>
+        </div>
 
-  <!-- AVISO DINÁMICO DEL MOTIVO POR EL QUE NO SE PUEDE CONFIRMAR -->
-  @if (submitBlockInfo(); as block) {
-  <div class="missing-service-alert" id="booking-submit-block-alert" role="status">
-    <div class="alert-icon">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="10"></circle>
-        <line x1="12" y1="8" x2="12" y2="12"></line>
-        <line x1="12" y1="16" x2="12.01" y2="16"></line>
-      </svg>
+        <div *ngIf="!isServicesLoading()" class="services-grid">
+          @for (serv of availableServices(); track serv.id) {
+          <div class="service-option" [class.selected]="isServiceSelected(serv.id)" (click)="toggleService(serv.id)"
+            role="checkbox" [attr.aria-checked]="isServiceSelected(serv.id)" tabindex="0"
+            (keydown.enter)="toggleService(serv.id)" (keydown.space)="$event.preventDefault(); toggleService(serv.id)">
+            <div class="service-option-content">
+              <span class="service-name">{{ serv.name }}</span>
+              <span class="service-tag" *ngIf="serv.service !== serv.name">{{ serv.service }}</span>
+            </div>
+            <div class="service-right-group">
+              <div class="service-price">
+                {{ serv.price | currency:'EUR':'symbol':'1.0-2' }}
+              </div>
+              <div class="service-checkbox" [class.checked]="isServiceSelected(serv.id)">
+                <svg *ngIf="isServiceSelected(serv.id)" width="12" height="12" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </div>
+            </div>
+          </div>
+          }
+          @if (availableServices().length === 0 && !isServicesLoading()) {
+          <p class="empty-hint">{{ selectedBarber() ? 'Este barbero no tiene servicios asignados temporalmente.' : 'No hay
+            servicios disponibles temporalmente.' }}</p>
+          }
+        </div>
+      </div>
+
+      <!-- ALERTA SI FALTA SERVICIO EN ALGUNA PERSONA -->
+      <div class="missing-service-alert" *ngIf="persons().length >= 2 && missingServiceMessage()" role="alert">
+        <div class="alert-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+        <div class="alert-content">
+          <span class="alert-title">Atención: {{ missingServiceMessage() }}</span>
+          <span class="alert-subtitle">Cada persona debe tener al menos un servicio para pasar a elegir hora.</span>
+        </div>
+        <button type="button" class="btn-fix-person" (click)="setActivePerson(firstPersonMissingServiceIndex())">
+          Elegir ahora
+        </button>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" (click)="cancel.emit()">
+          Cancelar
+        </button>
+        <button type="button" class="btn-submit" [disabled]="!canProceedStep1()" (click)="nextStep()" id="step1-next-btn">
+          <span>Elegir Fecha y Hora</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
     </div>
-    <div class="alert-content">
-      <span class="alert-title">{{ block.title }}</span>
-      <span class="alert-subtitle">{{ block.subtitle }}</span>
-    </div>
-    @if (block.targetId) {
-    <button type="button" class="btn-fix-person" (click)="scrollToField(block.targetId)">
-      Ir al campo
-    </button>
-    }
-  </div>
   }
 
-  <!-- ACCIONES DEL FORMULARIO -->
-  <div class="form-actions">
-    <button type="button" class="btn-cancel" (click)="cancel.emit()">
-      Cancelar
-    </button>
-    <button type="submit" class="btn-submit" [disabled]="!isFormValid()" id="confirm-booking-btn">
-      <span>Confirmar Cita</span>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round">
-        <line x1="5" y1="12" x2="19" y2="12"></line>
-        <polyline points="12 5 19 12 12 19"></polyline>
-      </svg>
-    </button>
-  </div>
+  <!-- ═══════════════════════════════════════════════════════════
+       PASO 2: FECHA RÁPIDA Y HUECOS LIBRES REALES
+  ═══════════════════════════════════════════════════════════ -->
+  @if (currentStep() === 2) {
+    <div class="step-panel">
+
+      <div class="form-section">
+        <div class="section-header-flex">
+          <label class="section-title">
+            <span class="icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+            </span>
+            <span>¿Qué día prefieres? *</span>
+          </label>
+          <span class="live-badge" *ngIf="usingLiveAvailability() && !slotsLoading()">
+            <span class="live-dot"></span>
+            Huecos reales
+          </span>
+        </div>
+
+        <!-- 7 días rápidos con 1 toque -->
+        <div class="quick-dates-row">
+          @for (qd of quickDates(); track qd.iso) {
+          <button
+            type="button"
+            class="quick-date-chip"
+            [class.active]="date() === qd.iso"
+            (click)="onDateSelected(qd.iso)"
+          >
+            <span class="qd-top">{{ qd.shortLabel }}</span>
+            <span class="qd-num">{{ qd.dayNum }}</span>
+            <span class="qd-month">{{ qd.weekdayLabel }}</span>
+          </button>
+          }
+        </div>
+
+        <!-- Selector exacto de fecha para más adelante -->
+        <div class="date-extra-row">
+          <div class="form-group" style="flex:1;">
+            <label for="book-date" class="input-label">O elige otra fecha en el calendario</label>
+            <input id="book-date" type="date" [min]="minDate" [ngModel]="date()" (ngModelChange)="onDateSelected($event)"
+              name="date" required class="custom-input date-input" />
+          </div>
+          <p class="service-section-hint" style="margin:0;align-self:flex-end;max-width:260px;">
+            {{ businessHoursHint() }}
+          </p>
+        </div>
+      </div>
+
+      <!-- HUECOS HORARIOS LIBRES -->
+      <div class="form-section">
+        <div class="section-header-flex">
+          <label class="input-label">
+            Hora deseada: <strong class="text-gold">{{ time() || 'Elige un tramo libre' }}</strong>
+          </label>
+          <span class="service-count-badge" *ngIf="!slotsLoading() && availableTimeSlots().length > 0">
+            {{ availableTimeSlots().length }} horas libres
+          </span>
+        </div>
+
+        @if (slotsLoading()) {
+        <div class="loading-state">
+          <div class="spinner-small"></div>
+          <span>Consultando huecos libres en la agenda...</span>
+        </div>
+        } @else if (availableTimeSlots().length === 0) {
+        <div class="empty-slots-box">
+          <p class="empty-hint" style="margin:0;">
+            No quedan huecos libres para este día con la combinación elegida.
+          </p>
+          <button type="button" class="btn-fix-person" (click)="selectTomorrow()">
+            Probar mañana
+          </button>
+        </div>
+        } @else {
+        <div class="slots-groups">
+          @if (morningSlots().length > 0) {
+          <div class="slot-group-block">
+            <span class="slot-period-label">Mañana</span>
+            <div class="time-slots-container">
+              @for (slot of morningSlots(); track slot) {
+              <button type="button" class="time-chip" [class.active]="time() === slot" (click)="selectTime(slot)">
+                {{ slot }}
+              </button>
+              }
+            </div>
+          </div>
+          }
+
+          @if (afternoonSlots().length > 0) {
+          <div class="slot-group-block">
+            <span class="slot-period-label">Tarde</span>
+            <div class="time-slots-container">
+              @for (slot of afternoonSlots(); track slot) {
+              <button type="button" class="time-chip" [class.active]="time() === slot" (click)="selectTime(slot)">
+                {{ slot }}
+              </button>
+              }
+            </div>
+          </div>
+          }
+        </div>
+        }
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" (click)="prevStep()" id="step2-back-btn">
+          ← Servicios
+        </button>
+        <button type="button" class="btn-submit" [disabled]="!canProceedStep2()" (click)="nextStep()" id="step2-next-btn">
+          <span>Continuar a tus datos</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- ═══════════════════════════════════════════════════════════
+       PASO 3: RESUMEN, TUS DATOS, OTP WHATSAPP Y CONFIRMAR
+  ═══════════════════════════════════════════════════════════ -->
+  @if (currentStep() === 3) {
+    <div class="step-panel">
+
+      <!-- RESUMEN EN VIVO -->
+      <app-booking-summary [serviceName]="selectedServiceNames()" [servicePrice]="totalServicesPrice()"
+        [services]="selectedServices()" [barberName]="barberDisplayName()" [date]="date()" [time]="time()"
+        [peopleCount]="peopleCount()" [personsSummary]="personsSummary()"
+        [totalPriceOverride]="totalServicesPrice()"></app-booking-summary>
+
+      <!-- SECCIÓN: DATOS DE CONTACTO -->
+      <div class="form-section">
+        <label class="section-title">
+          <span class="icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </span>
+          <span>Tus Datos para Confirmar</span>
+        </label>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="book-name" class="input-label">Nombre Completo *</label>
+            <div class="input-container">
+              <input id="book-name" type="text" [ngModel]="name()" (ngModelChange)="name.set($event)" name="name"
+                placeholder="Ej. Carlos Mendoza" required class="custom-input" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="book-phone" class="input-label">Teléfono Móvil (WhatsApp) *</label>
+            <div class="input-container">
+              <input id="book-phone" type="tel" [ngModel]="phone()" (ngModelChange)="onPhoneInput($event)" name="phone"
+                placeholder="Ej. +34 612 345 678" required class="custom-input" [class.input-verified]="isPhoneVerified()"
+                [class.input-invalid]="!!phoneFormatError()" />
+            </div>
+            @if (phoneFormatError()) {
+            <span class="phone-error-hint">{{ phoneFormatError() }}</span>
+            } @else if (isPhoneVerified()) {
+            <span class="phone-verified-badge" id="phone-verified-badge">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>Móvil verificado por WhatsApp ({{ normalizedPhone() }})</span>
+            </span>
+            }
+          </div>
+        </div>
+
+        <!-- BLOQUE DE VERIFICACIÓN DE MÓVIL POR WHATSAPP (OTP) -->
+        @if (isOtpBoxVisible()) {
+        <div class="otp-verification-card" id="otp-verification-card">
+          <div class="otp-header-row">
+            <div class="otp-title-wrap">
+              <span class="otp-shield-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+              </span>
+              <div>
+                <p class="otp-title">Confirma tu móvil por WhatsApp</p>
+                <p class="otp-subtitle">
+                  Enviaremos un código gratuito de 6 dígitos al <strong>{{ normalizedPhone() }}</strong> para verificar que
+                  el número es real.
+                </p>
+              </div>
+            </div>
+            <button type="button" class="btn-send-otp" id="send-whatsapp-otp-btn" (click)="sendVerificationCode()"
+              [disabled]="otpSending() || otpCooldown() > 0">
+              @if (otpSending()) {
+              <span>Enviando...</span>
+              } @else if (otpCooldown() > 0) {
+              <span>Reenviar en {{ otpCooldown() }}s</span>
+              } @else if (isOtpCodeStepVisible()) {
+              <span>Reenviar código</span>
+              } @else {
+              <span>Enviar código WhatsApp</span>
+              }
+            </button>
+          </div>
+
+          @if (otpInfo()) {
+          <p class="otp-info-msg">{{ otpInfo() }}</p>
+          }
+
+          @if (isOtpCodeStepVisible()) {
+          <div class="otp-code-row">
+            <input id="book-otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+              [ngModel]="otpCode()" (ngModelChange)="onOtpCodeInput($event)"
+              (keydown.enter)="$event.preventDefault(); confirmVerificationCode()" name="otpCode"
+              placeholder="Código de 6 dígitos" class="custom-input otp-code-input" />
+            <button type="button" class="btn-verify-otp" id="confirm-whatsapp-otp-btn" (click)="confirmVerificationCode()"
+              [disabled]="otpCode().length !== 6 || otpVerifying()">
+              {{ otpVerifying() ? 'Verificando...' : 'Verificar móvil' }}
+            </button>
+          </div>
+          }
+
+          @if (otpError()) {
+          <p class="otp-error-msg" role="alert">{{ otpError() }}</p>
+          }
+        </div>
+        }
+
+        <!-- NOTAS OPCIONALES -->
+        <div class="form-group">
+          <label for="book-notes" class="input-label">Nota para el barbero <span class="optional-tag">(opcional)</span></label>
+          <input id="book-notes" type="text" [ngModel]="notes()" (ngModelChange)="notes.set($event)" name="notes"
+            maxlength="240" placeholder="Ej. Degradado medio, vengo con 5 min de margen..." class="custom-input" />
+        </div>
+      </div>
+
+      <!-- ERROR DE ENVÍO DIRECTO A LA API (EJ. HUECO RECIÉN OCUPADO) -->
+      @if (submitError) {
+      <div class="missing-service-alert" id="booking-submit-error-alert" role="alert">
+        <div class="alert-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+        <div class="alert-content">
+          <span class="alert-title">No pudimos completar la reserva</span>
+          <span class="alert-subtitle">{{ submitError }}</span>
+        </div>
+        <button type="button" class="btn-fix-person" (click)="goToStep(2)">
+          Cambiar hora
+        </button>
+      </div>
+      }
+
+      <!-- AVISO DINÁMICO DEL MOTIVO POR EL QUE NO SE PUEDE CONFIRMAR -->
+      @if (submitBlockInfo(); as block) {
+      <div class="missing-service-alert" id="booking-submit-block-alert" role="status">
+        <div class="alert-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+        <div class="alert-content">
+          <span class="alert-title">{{ block.title }}</span>
+          <span class="alert-subtitle">{{ block.subtitle }}</span>
+        </div>
+        @if (block.targetId) {
+        <button type="button" class="btn-fix-person" (click)="scrollToField(block.targetId)">
+          Ir al campo
+        </button>
+        }
+      </div>
+      }
+
+      <!-- ACCIONES DEL FORMULARIO -->
+      <div class="form-actions">
+        <button type="button" class="btn-cancel" (click)="prevStep()" [disabled]="submitting" id="step3-back-btn">
+          ← Cambiar Hora
+        </button>
+        <button type="submit" class="btn-submit" [disabled]="!isFormValid() || submitting" id="confirm-booking-btn">
+          <span>{{ submitting ? 'Registrando cita...' : 'Confirmar Cita' }}</span>
+          <svg *ngIf="!submitting" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+    </div>
+  }
 
 </form>

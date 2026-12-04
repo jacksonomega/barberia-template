@@ -37,13 +37,24 @@ import { NavLink } from '../../models';
                 RESERVAR CITA
               </a>
             }
-            <a
-              [routerLink]="['/chat']"
-              class="kd-pill-btn kd-pill-btn--secondary"
-              id="club-btn"
-            >
-              ASISTENTE IA
-            </a>
+            @if (assistantClick.observed) {
+              <button
+                type="button"
+                (click)="onAssistantClick()"
+                class="kd-pill-btn kd-pill-btn--secondary"
+                id="club-btn"
+              >
+                ASISTENTE IA
+              </button>
+            } @else {
+              <a
+                [routerLink]="['/chat']"
+                class="kd-pill-btn kd-pill-btn--secondary"
+                id="club-btn"
+              >
+                ASISTENTE IA
+              </a>
+            }
           </div>
 
           <!-- Navegación expandible estilo Kings Domain (scaleX desde la derecha en Desktop, Fullscreen en Mobile) -->
@@ -434,6 +445,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
   @Input() ctaText = 'Reservar Cita';
   @Input() ctaRoute = '/chat';
   @Output() ctaClick = new EventEmitter<void>();
+  @Output() assistantClick = new EventEmitter<void>();
 
   menuOpen = signal(false);
   scrolled = signal(false);
@@ -449,6 +461,15 @@ export class NavbarComponent implements OnInit, OnDestroy {
       this.ctaClick.emit();
     } else {
       this.router.navigate([this.ctaRoute]);
+    }
+  }
+
+  onAssistantClick(): void {
+    this.menuOpen.set(false);
+    if (this.assistantClick.observed) {
+      this.assistantClick.emit();
+    } else {
+      this.router.navigate(['/chat']);
     }
   }
 

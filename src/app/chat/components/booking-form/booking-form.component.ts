@@ -1,12 +1,32 @@
-import { Component, EventEmitter, Output, OnDestroy, inject, signal, computed, effect, untracked } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnDestroy,
+  Output,
+  PLATFORM_ID,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { BarberServicesService } from '../../../services/barber-services.service';
 import { EmployeeService } from '../../../services/employee.service';
 import { CompanyService } from '../../../services/company.service';
 import { PhoneVerificationService } from '../../../services/phone-verification.service';
+import { AvailableSlotItem, BookingService } from '../../../services/booking.service';
 import { AppointmentBooking, BookingPerson } from '../../models/appointment.model';
 import { BookingSummaryComponent, PersonSummaryItem } from '../booking-summary/booking-summary.component';
+
+export interface QuickDateOption {
+  iso: string;
+  shortLabel: string;
+  dayNum: string;
+  weekdayLabel: string;
+}
 
 @Component({
   selector: 'app-booking-form',
@@ -20,9 +40,42 @@ export class BookingFormComponent implements OnDestroy {
   readonly employeeService = inject(EmployeeService);
   readonly companyService = inject(CompanyService);
   readonly phoneVerification = inject(PhoneVerificationService);
+  readonly bookingService = inject(BookingService);
+  private readonly platformId = inject(PLATFORM_ID);
+
+  private readonly _preselectedServiceName = signal<string | null>(null);
+  private readonly _submitting = signal<boolean>(false);
+  private readonly _submitError = signal<string>('');
+
+  @Input() set preselectedServiceName(val: string | null) {
+    this._preselectedServiceName.set(val);
+    if (val) {
+      this.currentStep.set(1);
+    }
+  }
+  get preselectedServiceName(): string | null {
+    return this._preselectedServiceName();
+  }
+
+  @Input() set submitting(val: boolean) {
+    this._submitting.set(Boolean(val));
+  }
+  get submitting(): boolean {
+    return this._submitting();
+  }
+
+  @Input() set submitError(val: string) {
+    this._submitError.set(val || '');
+  }
+  get submitError(): string {
+    return this._submitError();
+  }
 
   @Output() submitBooking = new EventEmitter<AppointmentBooking>();
   @Output() cancel = new EventEmitter<void>();
+
+  // Stepper guiado en 3 pasos: 1 = Servicios y Barbero, 2 = Fecha y Hora, 3 = Tus Datos y Confirmar
+  currentStep = signal<1 | 2 | 3>(1);
 
   // Señales de formulario principal
   name = signal('');
@@ -31,6 +84,11 @@ export class BookingFormComponent implements OnDestroy {
   date = signal('');
   time = signal('');
   notes = signal('');
+
+  // Señales de disponibilidad real en tiempo real (desde /api/barbers/available-slots)
+  slotsLoading = signal(false);
+  liveSlots = signal<AvailableSlotItem[] | null>(null);
+  readonly usingLiveAvailability = computed(() => this.liveSlots() !== null);
 
   // Señales de verificación móvil por WhatsApp (OTP)
   otpSentForPhone = signal<string | null>(null);
@@ -74,7 +132,7 @@ export class BookingFormComponent implements OnDestroy {
   ]);
   activePersonIndex = signal<number>(0);
 
-  // Available time slots matching schedule (M-V 09:30-14:00 y 16:30-20:30, S 09:00-14:00)
+  // Available time slots fallback matching schedule (M-V 09:30-14:00 y 16:30-20:30, S 09:00-14:00)
   readonly timeSlots: string[] = [
     '09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
     '12:00', '12:30', '13:00', '13:30',
@@ -82,7 +140,30 @@ export class BookingFormComponent implements OnDestroy {
   ];
 
   // Min date is today
-  readonly minDate: string = new Date().toISOString().split('T')[0];
+  readonly minDate: string = this.formatLocalIsoDate(new Date());
+
+  // 7 próximos días rápidos para selección con 1 toque
+  readonly quickDates = computed<QuickDateOption[]>(() => {
+    const result: QuickDateOption[] = [];
+    const weekdayFmt = new Intl.DateTimeFormat('es-ES', { weekday: 'short' });
+    const base = new Date();
+    base.setHours(0, 0, 0, 0);
+
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(base);
+      d.setDate(base.getDate() + i);
+      const iso = this.formatLocalIsoDate(d);
+      const wdRaw = weekdayFmt.format(d).replace('.', '');
+      const wdCap = wdRaw.charAt(0).toUpperCase() + wdRaw.slice(1);
+      result.push({
+        iso,
+        shortLabel: i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : wdCap,
+        dayNum: String(d.getDate()),
+        weekdayLabel: d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', ''),
+      });
+    }
+    return result;
+  });
 
   // Computed data
   readonly services = this.servicesService.services;
@@ -95,8 +176,13 @@ export class BookingFormComponent implements OnDestroy {
     return raw ? raw.replace(/\n+/g, ' · ') : 'Consulta la disponibilidad real en el horario del barbero.';
   });
 
-  // Horas disponibles calculadas desde los horarios reales del barbero (respetando descansos y hora actual)
+  // Horas disponibles: prioriza respuesta real en vivo de la API y cae a horario local si la API no responde
   readonly availableTimeSlots = computed<string[]>(() => {
+    const live = this.liveSlots();
+    if (live !== null) {
+      return live.map(s => s.time);
+    }
+
     const selectedDate = this.date();
     const barber = this.selectedBarber();
     const targetBarbers = barber
@@ -146,6 +232,14 @@ export class BookingFormComponent implements OnDestroy {
 
     return candidateSlots;
   });
+
+  readonly morningSlots = computed(() =>
+    this.availableTimeSlots().filter(slot => slot < '14:30')
+  );
+
+  readonly afternoonSlots = computed(() =>
+    this.availableTimeSlots().filter(slot => slot >= '14:30')
+  );
 
   // Persona activa actual
   readonly activePerson = computed<BookingPerson>(() => {
@@ -261,6 +355,15 @@ export class BookingFormComponent implements OnDestroy {
     return `Falta elegir servicio para ${label}`;
   });
 
+  // Validaciones por paso
+  readonly canProceedStep1 = computed(() =>
+    this.persons().every(p => p.serviceIds.length > 0)
+  );
+
+  readonly canProceedStep2 = computed(() =>
+    this.date().trim().length > 0 && this.time().trim().length > 0
+  );
+
   readonly isFormValid = computed(() => {
     const hasBasicInfo =
       this.name().trim().length >= 2 &&
@@ -350,10 +453,28 @@ export class BookingFormComponent implements OnDestroy {
       this.persons.set([{ guestName: '', serviceIds: [currentServices[0].id], barberId: null }]);
     }
 
-    // Efecto reactivo seguro para cuando los servicios se carguen de manera asíncrona
+    // Efecto reactivo para preseleccionar el servicio pedido desde la Home o el primero por defecto
     effect(() => {
       const list = this.services();
-      if (list.length > 0 && untracked(this.persons)[0]?.serviceIds.length === 0) {
+      const targetName = this._preselectedServiceName()?.trim().toLowerCase();
+      if (list.length === 0) return;
+
+      if (targetName) {
+        const matched = list.find(
+          (s) => s.name.trim().toLowerCase() === targetName || s.service.trim().toLowerCase() === targetName
+        );
+        if (matched) {
+          this.persons.update((current) => {
+            if (current.length === 0) return [{ guestName: '', serviceIds: [matched.id], barberId: null }];
+            const updated = [...current];
+            updated[0] = { ...updated[0], serviceIds: [matched.id] };
+            return updated;
+          });
+          return;
+        }
+      }
+
+      if (untracked(this.persons)[0]?.serviceIds.length === 0) {
         this.persons.update(current => {
           if (current.length > 0 && current[0].serviceIds.length === 0) {
             const updated = [...current];
@@ -365,12 +486,83 @@ export class BookingFormComponent implements OnDestroy {
       }
     });
 
+    // Consultar huecos reales libres cuando cambia la fecha, barbero o servicios en navegador
+    effect((onCleanup) => {
+      const selectedDate = this.date();
+      const barberId = this.activePerson()?.barberId || null;
+      const serviceIds = this.activePerson()?.serviceIds || [];
+      if (!isPlatformBrowser(this.platformId) || !selectedDate) return;
+
+      this.slotsLoading.set(true);
+      const sub = this.bookingService
+        .getAvailableSlots(selectedDate, serviceIds, barberId)
+        .subscribe({
+          next: (res) => {
+            this.slotsLoading.set(false);
+            const slots = Array.isArray(res?.slots) ? res.slots : [];
+            this.liveSlots.set(slots);
+            const curTime = untracked(this.time);
+            if (curTime && !slots.some((s) => s.time === curTime)) {
+              this.time.set('');
+            }
+          },
+          error: () => {
+            this.slotsLoading.set(false);
+            this.liveSlots.set(null);
+          },
+        });
+
+      onCleanup(() => sub.unsubscribe());
+    });
+
     // Default date to tomorrow if after 19:00, or today
     const now = new Date();
     if (now.getHours() >= 19) {
       now.setDate(now.getDate() + 1);
     }
-    this.date.set(now.toISOString().split('T')[0]);
+    this.date.set(this.formatLocalIsoDate(now));
+  }
+
+  goToStep(step: 1 | 2 | 3) {
+    if (step === 1) {
+      this.currentStep.set(1);
+      return;
+    }
+    if (step === 2 && this.canProceedStep1()) {
+      this.currentStep.set(2);
+      return;
+    }
+    if (step === 3 && this.canProceedStep1() && this.canProceedStep2()) {
+      this.currentStep.set(3);
+    }
+  }
+
+  nextStep() {
+    const step = this.currentStep();
+    if (step === 1 && this.canProceedStep1()) {
+      this.currentStep.set(2);
+    } else if (step === 2 && this.canProceedStep2()) {
+      this.currentStep.set(3);
+    }
+  }
+
+  prevStep() {
+    const step = this.currentStep();
+    if (step === 2) this.currentStep.set(1);
+    else if (step === 3) this.currentStep.set(2);
+  }
+
+  onDateSelected(isoDate: string) {
+    if (!isoDate) return;
+    this.date.set(isoDate);
+    this.time.set('');
+  }
+
+  selectTomorrow() {
+    const tomorrow = this.quickDates()[1]?.iso;
+    if (tomorrow) {
+      this.onDateSelected(tomorrow);
+    }
   }
 
   incrementPeople() {
@@ -461,6 +653,13 @@ export class BookingFormComponent implements OnDestroy {
 
   selectTime(slot: string) {
     this.time.set(slot);
+  }
+
+  getAvailableBarberIdsForTime(slot: string): string[] {
+    const live = this.liveSlots();
+    if (!live) return [];
+    const found = live.find(s => s.time === slot);
+    return found ? [...found.barber_ids] : [];
   }
 
   scrollToField(elementId?: string) {
@@ -569,6 +768,13 @@ export class BookingFormComponent implements OnDestroy {
     });
   }
 
+  private formatLocalIsoDate(d: Date): string {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
   private parseIsoDate(iso: string): Date | null {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
     if (!match) return null;
@@ -587,7 +793,7 @@ export class BookingFormComponent implements OnDestroy {
   }
 
   onSubmit() {
-    if (!this.isFormValid()) return;
+    if (!this.isFormValid() || this.submitting) return;
 
     const allServices = this.services();
     const allEmployees = this.employeeService.employees();
@@ -612,6 +818,7 @@ export class BookingFormComponent implements OnDestroy {
 
     const normalizedPhone = this.normalizedPhone() || this.phone().trim();
     const verificationToken = this.phoneVerification.getVerificationToken(normalizedPhone) || undefined;
+    const selectedTime = this.time();
 
     const booking: AppointmentBooking = {
       name: this.name().trim(),
@@ -624,10 +831,11 @@ export class BookingFormComponent implements OnDestroy {
       barberId: primaryPerson?.barberId || 'any',
       barberName: primaryPerson?.barberName || 'Cualquier barbero disponible',
       date: this.date(),
-      time: this.time(),
+      time: selectedTime,
       notes: this.notes().trim(),
       persons: personsData,
       phoneVerificationToken: verificationToken,
+      availableBarberIdsForSlot: this.getAvailableBarberIdsForTime(selectedTime),
     };
 
     this.submitBooking.emit(booking);

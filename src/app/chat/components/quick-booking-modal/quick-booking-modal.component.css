@@ -119,6 +119,104 @@
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
+.modal-icon-badge.success-badge {
+  background: #16A34A;
+  box-shadow: 0 4px 16px rgba(22, 163, 74, 0.35);
+}
+
+.booking-success-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.success-summary-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.success-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.88rem;
+}
+
+.success-label {
+  color: var(--text-secondary, #A1A1AA);
+}
+
+.success-val {
+  color: #FFFFFF;
+  text-align: right;
+}
+
+.success-whatsapp-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(34, 197, 94, 0.1);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  color: #BBF7D0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.success-whatsapp-note svg {
+  color: #4ADE80;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.success-whatsapp-note p {
+  margin: 0;
+  color: #DCFCE7;
+}
+
+.success-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-calendar {
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+  color: #FFFFFF;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.btn-calendar:hover {
+  border-color: var(--red);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.btn-done {
+  padding: 10px 24px;
+  border-radius: 10px;
+  border: none;
+  background: var(--red);
+  color: #FFFFFF;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* ─── RESPONSIVE ─── */
 @media (max-width: 640px) {
   .modal-dialog {

@@ -283,4 +283,64 @@ describe('BookingFormComponent', () => {
       expect(emittedBooking.persons[1].serviceIds).toEqual([2]);
     });
   });
+
+  describe('3-Step Guided Wizard & Live Slots', () => {
+    it('should navigate across the 3 steps honoring step validations', () => {
+      expect(component.currentStep()).toBe(1);
+
+      component.selectedServiceIds.set([]);
+      expect(component.canProceedStep1()).toBe(false);
+      component.nextStep();
+      expect(component.currentStep()).toBe(1);
+
+      component.selectedServiceIds.set([1]);
+      expect(component.canProceedStep1()).toBe(true);
+      component.nextStep();
+      expect(component.currentStep()).toBe(2);
+
+      component.time.set('');
+      expect(component.canProceedStep2()).toBe(false);
+      component.nextStep();
+      expect(component.currentStep()).toBe(2);
+
+      component.onDateSelected('2026-11-28');
+      component.selectTime('10:00');
+      expect(component.canProceedStep2()).toBe(true);
+      component.nextStep();
+      expect(component.currentStep()).toBe(3);
+
+      component.prevStep();
+      expect(component.currentStep()).toBe(2);
+      component.goToStep(1);
+      expect(component.currentStep()).toBe(1);
+    });
+
+    it('should expose morning and afternoon slots from live availability and graceful fallback', () => {
+      component.liveSlots.set([
+        { time: '10:00', barber_ids: ['barber-1'] },
+        { time: '17:30', barber_ids: ['barber-1', 'barber-2'] },
+      ]);
+      expect(component.usingLiveAvailability()).toBe(true);
+      expect(component.morningSlots()).toEqual(['10:00']);
+      expect(component.afternoonSlots()).toEqual(['17:30']);
+      expect(component.getAvailableBarberIdsForTime('17:30')).toEqual(['barber-1', 'barber-2']);
+
+      component.liveSlots.set(null);
+      expect(component.usingLiveAvailability()).toBe(false);
+      expect(component.availableTimeSlots().length).toBeGreaterThan(0);
+    });
+
+    it('should preselect service by preselectedServiceName input', async () => {
+      const fixture2 = TestBed.createComponent(BookingFormComponent);
+      const comp2 = fixture2.componentInstance;
+      const targetName = comp2.services()[1]?.name || comp2.services()[0]?.name;
+      comp2.preselectedServiceName = targetName;
+      fixture2.detectChanges();
+      await fixture2.whenStable();
+
+      const matched = comp2.services().find(s => s.name === targetName);
+      expect(matched).toBeTruthy();
+      expect(comp2.persons()[0].serviceIds).toEqual([matched!.id]);
+    });
+  });
 });

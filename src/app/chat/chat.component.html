@@ -272,9 +272,10 @@
   </main>
 </div>
 
-<!-- Modal de Reserva Rápida Modularizado -->
+<!-- Modal de Reserva Rápida Modularizado (Reserva directa a API) -->
 <app-quick-booking-modal
   [isOpen]="isBookingModalOpen()"
+  [directBooking]="true"
   (closeModal)="closeBookingModal()"
   (bookingConfirmed)="onBookingConfirmed($event)"
 ></app-quick-booking-modal>
