@@ -61,10 +61,10 @@ body {
 }
 
 /* ─── Custom Scrollbar (Kings Domain Minimalist) ─── */
-::-webkit-scrollbar { width: 6px; background-color: #0B0B0D; }
+::-webkit-scrollbar { width: 6px; height: 6px; background-color: #0B0B0D; }
 ::-webkit-scrollbar-track { background: #0B0B0D; }
 ::-webkit-scrollbar-thumb { background: #2A2A30; border-radius: 0px; }
-::-webkit-scrollbar-thumb:hover { background: #E8262B; }
+::-webkit-scrollbar-thumb:hover { background: #3F3F46; }
 
 /* ─── Typography (Kings Domain Editorial Scale) ─── */
 h1, h2, h3, h4, h5, h6 {

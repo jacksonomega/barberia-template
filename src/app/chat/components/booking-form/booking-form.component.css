@@ -617,6 +617,40 @@
   border-color: var(--red-dark, #B81C20);
 }
 
+.phone-input-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.phone-prefix-addon {
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  bottom: 1px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border-right: 1px solid var(--line-default, rgba(255, 255, 255, 0.14));
+  border-radius: 7px 0 0 7px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary, #D4D4D8);
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.custom-input.has-prefix {
+  padding-left: 56px;
+}
+
+.phone-default-hint {
+  font-size: 0.72rem;
+  color: var(--text-muted, #9A9AA2);
+  line-height: 1.35;
+}
+
 /* ─── PHONE WHATSAPP OTP VERIFICATION ─── */
 .custom-input.input-verified {
   border-color: rgba(34, 197, 94, 0.55);

@@ -437,9 +437,14 @@
 
           <div class="form-group">
             <label for="book-phone" class="input-label">Teléfono Móvil (WhatsApp) *</label>
-            <div class="input-container">
+            <div class="input-container phone-input-group">
+              @if (!phone().trim().startsWith('+') && !phone().trim().startsWith('00')) {
+                <span class="phone-prefix-addon" aria-hidden="true">+34</span>
+              }
               <input id="book-phone" type="tel" [ngModel]="phone()" (ngModelChange)="onPhoneInput($event)" name="phone"
-                placeholder="Ej. +34 612 345 678" required class="custom-input" [class.input-verified]="isPhoneVerified()"
+                placeholder="Ej. 612 345 678" required class="custom-input"
+                [class.has-prefix]="!phone().trim().startsWith('+') && !phone().trim().startsWith('00')"
+                [class.input-verified]="isPhoneVerified()"
                 [class.input-invalid]="!!phoneFormatError()" />
             </div>
             @if (phoneFormatError()) {
@@ -452,6 +457,8 @@
               </svg>
               <span>Móvil verificado por WhatsApp ({{ normalizedPhone() }})</span>
             </span>
+            } @else {
+            <span class="phone-default-hint">Prefijo +34 incluido por defecto (para otro país escribe + y tu código).</span>
             }
           </div>
         </div>

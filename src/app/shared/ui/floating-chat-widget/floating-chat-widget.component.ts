@@ -66,8 +66,8 @@ interface WidgetMessage {
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
               </svg>
             </div>
-            <div>
-              <p class="fcw-title">{{ b().chatAssistantName }}</p>
+            <div class="fcw-header__text">
+              <p class="fcw-title" [title]="b().chatAssistantName">{{ b().chatAssistantName }}</p>
               <p class="fcw-status"><span class="fcw-dot"></span> En línea · Respuesta inmediata</p>
             </div>
           </div>
@@ -288,7 +288,15 @@ interface WidgetMessage {
       display: flex;
       align-items: center;
       gap: 10px;
+      flex: 1 1 auto;
       min-width: 0;
+      overflow: hidden;
+    }
+
+    .fcw-header__text {
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
     }
 
     .fcw-avatar {
@@ -322,6 +330,9 @@ interface WidgetMessage {
       display: flex;
       align-items: center;
       gap: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .fcw-dot {
@@ -419,9 +430,9 @@ interface WidgetMessage {
 
     .fcw-chips {
       display: flex;
+      flex-wrap: wrap;
       gap: 6px;
-      padding: 8px 12px;
-      overflow-x: auto;
+      padding: 10px 12px;
       border-top: 1px solid var(--line-subtle, rgba(255, 255, 255, 0.08));
       background: var(--bg-base, #0B0B0D);
     }
